@@ -62,6 +62,7 @@ describe("ubicación del celular", () => {
 describe("panel de fichar", () => {
   beforeEach(() => {
     invocar.mockReset();
+    localStorage.clear();
     config = { fichado_qr_activo: true, fichado_geo_activo: false, geo_exigir_en_qr: true };
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (Linux; Android 14)" });
   });
@@ -84,6 +85,22 @@ describe("panel de fichar", () => {
     simularGps({ permiso: "granted" });
     render(<PanelFichar />);
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("si ya la habilitó antes en este celular, no vuelve a avisar aunque el navegador no lo informe", async () => {
+    simularGps({ permiso: "granted" });
+    await obtenerUbicacion();
+    simularGps();
+    render(<PanelFichar />);
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("si después la bloquea, vuelve a avisar", async () => {
+    simularGps({ permiso: "granted" });
+    await obtenerUbicacion();
+    simularGps({ permiso: "denied" });
+    render(<PanelFichar />);
+    expect(await screen.findByText(/La ubicación está bloqueada/)).toBeInTheDocument();
   });
 
   it("pide la ubicación al abrir el escáner y la usa al escanear, sin volver a pedirla", async () => {

@@ -17,8 +17,12 @@ export function obtenerUbicacion(timeoutMs = 15000): Promise<UbicacionActual> {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ latitud: pos.coords.latitude, longitud: pos.coords.longitude, precision: pos.coords.accuracy }),
+      (pos) => {
+        recordarUbicacion(true);
+        resolve({ latitud: pos.coords.latitude, longitud: pos.coords.longitude, precision: pos.coords.accuracy });
+      },
       (err) => {
+        if (err.code === err.PERMISSION_DENIED) recordarUbicacion(false);
         if (err.code === err.PERMISSION_DENIED) reject(new UbicacionError("permiso", "La ubicación está bloqueada. Habilitala para poder fichar."));
         else if (err.code === err.TIMEOUT) reject(new UbicacionError("tiempo", "No pudimos obtener la ubicación a tiempo. Activá la ubicación (GPS) del celular y probá de nuevo."));
         else reject(new UbicacionError("no_disponible", "No pudimos obtener la ubicación. Activá la ubicación (GPS) del celular y probá de nuevo."));
@@ -35,15 +39,35 @@ export async function ubicacionSiEsPosible(timeoutMs = 8000) {
 
 export type PermisoUbicacion = "concedido" | "preguntar" | "bloqueado" | "desconocido";
 
-/** Estado del permiso de ubicación, sin pedirlo. Algunos navegadores (Safari viejo) no lo informan. */
-export async function permisoUbicacion(): Promise<PermisoUbicacion> {
+const CLAVE_CONCEDIDA = "totalrh.ubicacion.concedida";
+
+/** Guarda en el celular si el empleado ya habilitó la ubicación, para no volver a avisarle. */
+export function recordarUbicacion(concedida: boolean) {
   try {
-    if (!navigator.permissions?.query) return "desconocido";
-    const estado = await navigator.permissions.query({ name: "geolocation" as PermissionName });
-    return estado.state === "granted" ? "concedido" : estado.state === "denied" ? "bloqueado" : "preguntar";
-  } catch {
-    return "desconocido";
-  }
+    if (concedida) localStorage.setItem(CLAVE_CONCEDIDA, "1");
+    else localStorage.removeItem(CLAVE_CONCEDIDA);
+  } catch { /* almacenamiento bloqueado: se vuelve a avisar, nada más */ }
+}
+
+const ubicacionRecordada = () => { try { return localStorage.getItem(CLAVE_CONCEDIDA) === "1"; } catch { return false; } };
+
+/**
+ * Estado del permiso de ubicación, sin pedirlo. Si el navegador no lo informa (Safari viejo) o dice
+ * "preguntar" pero el empleado ya la habilitó antes en este celular, se toma como concedido:
+ * una vez habilitada no se le vuelve a avisar. Sólo vuelve a avisar si queda bloqueada.
+ */
+export async function permisoUbicacion(): Promise<PermisoUbicacion> {
+  let estado: PermisoUbicacion = "desconocido";
+  try {
+    if (navigator.permissions?.query) {
+      const s = await navigator.permissions.query({ name: "geolocation" as PermissionName });
+      estado = s.state === "granted" ? "concedido" : s.state === "denied" ? "bloqueado" : "preguntar";
+    }
+  } catch { /* el navegador no lo informa */ }
+  if (estado === "bloqueado") recordarUbicacion(false);
+  if (estado === "concedido") recordarUbicacion(true);
+  if ((estado === "preguntar" || estado === "desconocido") && ubicacionRecordada()) return "concedido";
+  return estado;
 }
 
 /** Pasos para habilitar la ubicación según el teléfono. */
