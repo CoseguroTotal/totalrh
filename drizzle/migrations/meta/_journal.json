@@ -246,6 +246,13 @@
       "when": 1796647755658,
       "tag": "0034_multiempresa_t7_numeracion_memos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796649559224,
+      "tag": "0035_multiempresa_t8_admin_grupo",
+      "breakpoints": true
     }
   ]
 }
