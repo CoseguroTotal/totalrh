@@ -60,3 +60,12 @@ export function minutosExtra(fecha: string, horaSalidaReal: string, horaEntradaP
 export const horaCorta = (iso: string) => new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export const ETIQUETA_METODO: Record<string, string> = { qr: "QR", facial: "Rostro", geo: "Ubicación", manual: "Manual" };
+
+/** Resumen de las últimas fichadas de una terminal: si cambia, entró una fichada nueva. */
+export function firmaFichadas(lista: { legajo: string; tipo: string; hora: string }[]) {
+  return lista.map((f) => `${f.legajo}|${f.tipo}|${f.hora}`).join(";");
+}
+
+/** La terminal renueva el QR cuando cambia la lista de fichadas (no en la primera lectura). */
+export const debeRenovarQr = (firmaAnterior: string | null, firmaNueva: string) =>
+  firmaAnterior !== null && firmaAnterior !== firmaNueva;

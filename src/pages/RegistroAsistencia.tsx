@@ -10,6 +10,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useConfigGrupo } from "@/hooks/useConfigGrupo";
 import { FaceTerminal } from "@/components/asistencia/FaceCapture";
 import { cn } from "@/lib/utils";
+import { debeRenovarQr, firmaFichadas } from "@/lib/asistencia";
 
 type Modo = "qr" | "facial";
 const MODO_KEY = "totalrh.terminal.modo";
@@ -179,24 +180,29 @@ function QrTerminal() {
     return () => clearInterval(interval);
   }, [issue, duracion]);
 
-  // Panel de últimas fichadas de esta terminal
+  // Panel de últimas fichadas de esta terminal. Cada QR sirve para una sola persona:
+  // cuando aparece una fichada nueva se genera otro código enseguida, sin esperar la cuenta regresiva.
+  const firmaRef = useRef<string | null>(null);
   const fetchUltimas = useCallback(async () => {
-    const { data } = await supabase.rpc("terminal_ultimas_fichadas");
-    setUltimas(
-      (data ?? []).map((f) => ({
-        nombre: f.nombre ?? "",
-        apellido: f.apellido ?? "",
-        legajo: f.legajo ?? "",
-        tipo: f.tipo ?? "entrada",
-        hora: f.hora ?? "",
-      }))
-    );
-  }, []);
+    const { data, error } = await supabase.rpc("terminal_ultimas_fichadas");
+    if (error) return;
+    const lista = (data ?? []).map((f) => ({
+      nombre: f.nombre ?? "",
+      apellido: f.apellido ?? "",
+      legajo: f.legajo ?? "",
+      tipo: f.tipo ?? "entrada",
+      hora: f.hora ?? "",
+    }));
+    setUltimas(lista);
+    const firma = firmaFichadas(lista);
+    if (debeRenovarQr(firmaRef.current, firma)) issue();
+    firmaRef.current = firma;
+  }, [issue]);
 
 
   useEffect(() => {
     fetchUltimas();
-    const interval = setInterval(fetchUltimas, 5000);
+    const interval = setInterval(() => { if (!document.hidden) fetchUltimas(); }, 2000);
     return () => clearInterval(interval);
   }, [fetchUltimas]);
 
@@ -222,7 +228,7 @@ function QrTerminal() {
                 />
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                Se renueva en <span className="font-semibold">{secondsLeft}s</span>
+                Se renueva en <span className="font-semibold">{secondsLeft}s</span> o apenas alguien lo usa
               </p>
             </div>
           </>

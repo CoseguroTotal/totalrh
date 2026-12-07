@@ -1,20 +1,35 @@
-import { useCallback, useState } from "react";
-import { Camera, CheckCircle2, Clock, Loader2, MapPin, QrCode, XCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Camera, CheckCircle2, Clock, Loader2, MapPin, QrCode, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import QrScanner from "@/components/QrScanner";
-import { supabase } from "@/integrations/supabase/client";
 import { invocarFuncion } from "@/lib/sesion";
 import { useConfigGrupo } from "@/hooks/useConfigGrupo";
 import { cn } from "@/lib/utils";
 import { horaCorta } from "@/lib/asistencia";
-import { obtenerUbicacion, ubicacionSiEsPosible } from "@/lib/ubicacion";
+import {
+  comoHabilitarUbicacion, obtenerUbicacion, permisoUbicacion, ubicacionVigente,
+  UbicacionError, type PermisoUbicacion, type UbicacionActual,
+} from "@/lib/ubicacion";
 
 type Resultado = { ok: boolean; msg: string; detalle?: string };
+type EstadoUbicacion = { estado: "buscando" } | { estado: "lista"; precision: number } | { estado: "error"; msg: string; motivo?: string };
 
-/** Lee el mensaje de error de la edge function (en los 4xx viene en el cuerpo). */
-async function mensajeDeError(data: { error?: string } | null, error: unknown) {
-  if (data?.error) return data.error;
-  try { return (await (error as { context?: Response }).context?.json())?.error ?? "No se pudo registrar la fichada"; } catch { return "No se pudo registrar la fichada"; }
+const comoHabilitar = () => comoHabilitarUbicacion(typeof navigator !== "undefined" ? navigator.userAgent : "");
+
+/** Lee el error de la edge function (en los 4xx viene en el cuerpo). */
+async function errorDeFuncion(data: { error?: string; motivo?: string } | null, error: unknown): Promise<Resultado> {
+  let cuerpo = data;
+  if (!cuerpo?.error) {
+    try { cuerpo = await (error as { context?: Response }).context?.json(); } catch { cuerpo = null; }
+  }
+  const msg = cuerpo?.error ?? "No se pudo registrar la fichada";
+  return { ok: false, msg, detalle: cuerpo?.motivo === "sin_ubicacion" ? comoHabilitar() : undefined };
+}
+
+/** Un error al pedir la ubicación, con los pasos para habilitarla si hace falta. */
+function errorDeUbicacion(e: unknown): Resultado {
+  const motivo = e instanceof UbicacionError ? e.motivo : undefined;
+  return { ok: false, msg: (e as Error).message, detalle: motivo && motivo !== "sin_soporte" ? comoHabilitar() : undefined };
 }
 
 function textoResultado(data: { tipo: string; hora: string; repetida?: boolean; distancia?: number | null }): Resultado {
@@ -27,19 +42,63 @@ function textoResultado(data: { tipo: string; hora: string; repetida?: boolean; 
   };
 }
 
+const esperar = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
+
 /**
  * Fichar desde el celular: con el QR de la terminal y/o con la ubicación (geocerca de la sucursal),
  * según lo que RRHH haya habilitado en Configuración → Asistencia.
+ * La ubicación se empieza a pedir al abrir el escáner: el GPS tarda y el QR de la terminal vence.
  */
 export default function PanelFichar({ variante = "tab" }: { variante?: "hero" | "tab" }) {
   const { data: config } = useConfigGrupo();
   const [scanning, setScanning] = useState(false);
   const [enviando, setEnviando] = useState<null | "qr" | "geo">(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [permiso, setPermiso] = useState<PermisoUbicacion>("desconocido");
+  const [ubic, setUbic] = useState<EstadoUbicacion | null>(null);
+  const ubicRef = useRef<{ promesa: Promise<UbicacionActual>; at: number } | null>(null);
 
   const qrActivo = config?.fichado_qr_activo !== false;
   const geoActivo = !!config?.fichado_geo_activo;
   const exigirUbicacionQr = !!config?.geo_exigir_en_qr;
+  const pideUbicacion = geoActivo || (qrActivo && exigirUbicacionQr);
+
+  useEffect(() => {
+    if (pideUbicacion) permisoUbicacion().then(setPermiso);
+  }, [pideUbicacion]);
+
+  /** Empieza a pedir la ubicación y la deja guardada para el momento de fichar. */
+  const pedirUbicacion = useCallback(() => {
+    const promesa = obtenerUbicacion(20000);
+    ubicRef.current = { promesa, at: Date.now() };
+    setUbic({ estado: "buscando" });
+    promesa.then(
+      (u) => {
+        setPermiso("concedido");
+        if (ubicRef.current?.promesa === promesa) setUbic({ estado: "lista", precision: u.precision });
+      },
+      (e) => {
+        if (e instanceof UbicacionError && e.motivo === "permiso") setPermiso("bloqueado");
+        if (ubicRef.current?.promesa === promesa) {
+          ubicRef.current = null;
+          setUbic({ estado: "error", msg: (e as Error).message, motivo: e instanceof UbicacionError ? e.motivo : undefined });
+        }
+      },
+    );
+    return promesa;
+  }, []);
+
+  const abrirEscaner = () => {
+    setResultado(null);
+    setScanning(true);
+    pedirUbicacion();
+  };
+
+  const cerrarEscaner = () => {
+    setScanning(false);
+    setUbic(null);
+    ubicRef.current = null;
+  };
 
   const ficharQr = useCallback(async (codigo: string) => {
     if (enviando) return;
@@ -47,31 +106,33 @@ export default function PanelFichar({ variante = "tab" }: { variante?: "hero" | 
     setResultado(null);
     try {
       // La ubicación acompaña al QR: obligatoria si RRHH lo pidió; si no, se manda cuando se puede
-      let ubicacion = null;
+      const pre = ubicRef.current;
+      const promesa = pre && ubicacionVigente(pre.at, Date.now()) ? pre.promesa : pedirUbicacion();
+      let ubicacion: UbicacionActual | null = null;
       if (exigirUbicacionQr) {
-        try { ubicacion = await obtenerUbicacion(); } catch (e) { setResultado({ ok: false, msg: (e as Error).message }); return; }
+        try { ubicacion = await promesa; } catch (e) { setResultado(errorDeUbicacion(e)); return; }
       } else {
-        ubicacion = await ubicacionSiEsPosible(4000);
+        ubicacion = await Promise.race([promesa.catch(() => null), esperar(4000)]);
       }
       const { data, error } = await invocarFuncion("validate-attendance-token", { action: "qr-fichar", codigo, ubicacion });
-      if (error || data?.error) { setResultado({ ok: false, msg: await mensajeDeError(data, error) }); return; }
+      if (error || data?.error) { setResultado(await errorDeFuncion(data, error)); return; }
       setResultado(textoResultado(data));
-      setScanning(false);
+      cerrarEscaner();
     } finally {
       setEnviando(null);
     }
-  }, [enviando, exigirUbicacionQr]);
+  }, [enviando, exigirUbicacionQr, pedirUbicacion]);
 
   const ficharGeo = async () => {
     setEnviando("geo");
     setResultado(null);
     try {
-      const ubicacion = await obtenerUbicacion();
+      let ubicacion: UbicacionActual;
+      try { ubicacion = await obtenerUbicacion(20000); } catch (e) { setResultado(errorDeUbicacion(e)); return; }
+      setPermiso("concedido");
       const { data, error } = await invocarFuncion("validate-attendance-token", { action: "geo-fichar", ubicacion });
-      if (error || data?.error) { setResultado({ ok: false, msg: await mensajeDeError(data, error) }); return; }
+      if (error || data?.error) { setResultado(await errorDeFuncion(data, error)); return; }
       setResultado(textoResultado(data));
-    } catch (e) {
-      setResultado({ ok: false, msg: (e as Error).message });
     } finally {
       setEnviando(null);
     }
@@ -101,10 +162,38 @@ export default function PanelFichar({ variante = "tab" }: { variante?: "hero" | 
         </p>
       </div>
 
+      {pideUbicacion && permiso !== "concedido" && (
+        <div role="alert" className={cn("flex gap-2 rounded-lg border p-3 text-xs sm:text-sm",
+          permiso === "bloqueado" ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-warning/30 bg-warning/10")}>
+          {permiso === "bloqueado" ? <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> : <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-warning" />}
+          <div className="space-y-1">
+            <p className="font-medium">
+              {permiso === "bloqueado"
+                ? "La ubicación está bloqueada: sin ella no podés fichar."
+                : "Para fichar tenés que tener la ubicación del celular activada. Cuando te lo pida, tocá «Permitir»."}
+            </p>
+            {permiso === "bloqueado" && <p className="text-muted-foreground">{comoHabilitar()}</p>}
+          </div>
+        </div>
+      )}
+
       {scanning ? (
         <div className="space-y-3">
           <QrScanner onScan={ficharQr} paused={!!enviando} />
-          <Button variant="outline" className="w-full" onClick={() => setScanning(false)}>Cancelar</Button>
+          {ubic && (
+            <div className={cn("flex items-start justify-center gap-2 text-xs sm:text-sm",
+              ubic.estado === "error" ? "text-destructive" : ubic.estado === "lista" ? "text-success" : "text-muted-foreground")}>
+              {ubic.estado === "buscando" && <><Loader2 className="h-4 w-4 animate-spin" />Buscando tu ubicación…</>}
+              {ubic.estado === "lista" && <><MapPin className="h-4 w-4" />Ubicación lista (±{Math.round(ubic.precision)} m)</>}
+              {ubic.estado === "error" && (
+                <div className="space-y-1 text-center">
+                  <p>{ubic.msg}</p>
+                  <Button variant="outline" size="sm" onClick={pedirUbicacion}>Volver a intentar</Button>
+                </div>
+              )}
+            </div>
+          )}
+          <Button variant="outline" className="w-full" onClick={cerrarEscaner}>Cancelar</Button>
         </div>
       ) : (
         <div className={cn("grid gap-2", geoActivo && qrActivo && "sm:grid-cols-2")}>
@@ -116,7 +205,7 @@ export default function PanelFichar({ variante = "tab" }: { variante?: "hero" | 
           )}
           {qrActivo && (
             <Button variant={geoActivo ? "outline" : "default"} className="h-14 w-full gap-2 text-base" disabled={!!enviando}
-              onClick={() => { setResultado(null); setScanning(true); }}>
+              onClick={abrirEscaner}>
               {geoActivo ? <QrCode className="h-5 w-5" /> : <Camera className="h-5 w-5" />}Escanear QR
             </Button>
           )}

@@ -2,19 +2,26 @@
 
 export interface UbicacionActual { latitud: number; longitud: number; precision: number }
 
+export type MotivoUbicacion = "sin_soporte" | "permiso" | "tiempo" | "no_disponible";
+
+/** Error de ubicación con el motivo, para mostrar cómo resolverlo. */
+export class UbicacionError extends Error {
+  constructor(public motivo: MotivoUbicacion, mensaje: string) { super(mensaje); this.name = "UbicacionError"; }
+}
+
 /** Pide la ubicación precisa del dispositivo. Rechaza con un mensaje claro para el usuario. */
 export function obtenerUbicacion(timeoutMs = 15000): Promise<UbicacionActual> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
-      reject(new Error("Este dispositivo no permite obtener la ubicación."));
+      reject(new UbicacionError("sin_soporte", "Este dispositivo no permite obtener la ubicación."));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ latitud: pos.coords.latitude, longitud: pos.coords.longitude, precision: pos.coords.accuracy }),
       (err) => {
-        if (err.code === err.PERMISSION_DENIED) reject(new Error("Permití el acceso a la ubicación en el navegador para poder fichar."));
-        else if (err.code === err.TIMEOUT) reject(new Error("No pudimos obtener la ubicación a tiempo. Activá el GPS y probá de nuevo."));
-        else reject(new Error("No pudimos obtener la ubicación. Activá el GPS y probá de nuevo."));
+        if (err.code === err.PERMISSION_DENIED) reject(new UbicacionError("permiso", "La ubicación está bloqueada. Habilitala para poder fichar."));
+        else if (err.code === err.TIMEOUT) reject(new UbicacionError("tiempo", "No pudimos obtener la ubicación a tiempo. Activá la ubicación (GPS) del celular y probá de nuevo."));
+        else reject(new UbicacionError("no_disponible", "No pudimos obtener la ubicación. Activá la ubicación (GPS) del celular y probá de nuevo."));
       },
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 }
     );
@@ -25,5 +32,32 @@ export function obtenerUbicacion(timeoutMs = 15000): Promise<UbicacionActual> {
 export async function ubicacionSiEsPosible(timeoutMs = 8000) {
   try { return await obtenerUbicacion(timeoutMs); } catch { return null; }
 }
+
+export type PermisoUbicacion = "concedido" | "preguntar" | "bloqueado" | "desconocido";
+
+/** Estado del permiso de ubicación, sin pedirlo. Algunos navegadores (Safari viejo) no lo informan. */
+export async function permisoUbicacion(): Promise<PermisoUbicacion> {
+  try {
+    if (!navigator.permissions?.query) return "desconocido";
+    const estado = await navigator.permissions.query({ name: "geolocation" as PermissionName });
+    return estado.state === "granted" ? "concedido" : estado.state === "denied" ? "bloqueado" : "preguntar";
+  } catch {
+    return "desconocido";
+  }
+}
+
+/** Pasos para habilitar la ubicación según el teléfono. */
+export function comoHabilitarUbicacion(userAgent: string): string {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) {
+    return "En el iPhone: Ajustes → Privacidad y seguridad → Localización → activala. Después, en Ajustes → Safari → Ubicación, elegí «Preguntar» o «Permitir», y volvé a abrir esta página.";
+  }
+  return "En Android: activá «Ubicación» desde el panel de arriba. Después, en el navegador, tocá el ícono a la izquierda de la dirección → Permisos → Ubicación → Permitir, y recargá la página.";
+}
+
+/** Una ubicación pedida al abrir el escáner sirve para fichar durante este tiempo. */
+export const VIGENCIA_UBICACION_MS = 2 * 60_000;
+
+export const ubicacionVigente = (pedidaAt: number | null | undefined, ahora: number) =>
+  pedidaAt != null && ahora - pedidaAt < VIGENCIA_UBICACION_MS;
 
 export const enlaceMapa = (lat: number, lng: number) => `https://www.google.com/maps?q=${lat},${lng}`;
