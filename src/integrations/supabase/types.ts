@@ -2196,6 +2196,33 @@ export type Database = {
           },
         ]
       }
+      organizacion_contadores: {
+        Row: {
+          clave: string
+          organizacion_id: string
+          ultimo: number
+        }
+        ComputedFields: never
+        Insert: {
+          clave: string
+          organizacion_id: string
+          ultimo?: number
+        }
+        Update: {
+          clave?: string
+          organizacion_id?: string
+          ultimo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizacion_contadores_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizaciones: {
         Row: {
           created_at: string
