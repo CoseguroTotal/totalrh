@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCargarVacaciones, useSolicitudesVacacionesEmpleado, useVacacionesConfig, calcDiasCorrespondientes } from "@/hooks/useVacaciones";
+import { useCargarVacaciones, useModificarVacaciones, useSolicitudesVacacionesEmpleado, useVacacionesConfig, calcDiasCorrespondientes } from "@/hooks/useVacaciones";
 import { useConfigGrupo } from "@/hooks/useConfigGrupo";
 import { escaparHtml, sendNotificationEmailIfEnabled } from "@/lib/sendNotificationEmail";
 import { formatoFecha } from "@/lib/vacacionesCalendario";
+import { etiquetaEstadoVac } from "@/lib/vacacionesEstados";
 import { diasCorridos, diasUsados, periodoSugerido, validarCarga } from "@/lib/vacacionesCarga";
 
 export interface EmpleadoVac {
@@ -23,6 +24,16 @@ export interface EmpleadoVac {
   email?: string | null;
 }
 
+/** Vacaciones a modificar (sólo se cambian fechas, período y observaciones; el estado queda igual). */
+export interface VacacionAEditar {
+  id: string;
+  fecha_desde: string;
+  fecha_hasta: string;
+  periodo_anual: string;
+  estado: string;
+  observaciones?: string | null;
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -30,22 +41,30 @@ interface Props {
   empleado?: EmpleadoVac | null;
   /** Lista para elegir (desde Vacaciones). */
   empleados?: EmpleadoVac[];
+  /** Si viene, el diálogo modifica estas vacaciones en vez de cargar unas nuevas. */
+  editar?: VacacionAEditar | null;
 }
 
 const vacio = { desde: "", hasta: "", periodo: "", observaciones: "" };
 
-/** RRHH carga vacaciones a un empleado. Quedan aprobadas y cuentan en su saldo. */
-export default function CargarVacacionesDialog({ open, onOpenChange, empleado, empleados = [] }: Props) {
+/** RRHH carga vacaciones a un empleado (quedan aprobadas y cuentan en su saldo) o modifica sus fechas. */
+export default function CargarVacacionesDialog({ open, onOpenChange, empleado, empleados = [], editar }: Props) {
   const [empleadoId, setEmpleadoId] = useState(empleado?.id ?? "");
   const [buscar, setBuscar] = useState("");
   const [form, setForm] = useState(vacio);
   const [avisar, setAvisar] = useState(true);
   const cargar = useCargarVacaciones();
+  const modificar = useModificarVacaciones();
+  const guardando = cargar.isPending || modificar.isPending;
   const { data: configGrupo } = useConfigGrupo();
 
   useEffect(() => {
-    if (open) { setEmpleadoId(empleado?.id ?? ""); setBuscar(""); setForm(vacio); setAvisar(true); }
-  }, [open, empleado?.id]);
+    if (!open) return;
+    setEmpleadoId(empleado?.id ?? ""); setBuscar(""); setAvisar(true);
+    setForm(editar
+      ? { desde: editar.fecha_desde.slice(0, 10), hasta: editar.fecha_hasta.slice(0, 10), periodo: editar.periodo_anual, observaciones: editar.observaciones ?? "" }
+      : vacio);
+  }, [open, empleado?.id, editar]);
 
   const emp = empleado ?? empleados.find((e) => e.id === empleadoId) ?? null;
   const { data: existentes = [] } = useSolicitudesVacacionesEmpleado(emp?.id);
@@ -60,13 +79,45 @@ export default function CargarVacacionesDialog({ open, onOpenChange, empleado, e
   const anio = Number(periodoSugerido(form.desde));
   const dias = diasCorridos(form.desde, form.hasta);
   const corresponden = emp?.fecha_ingreso && vacConfig.length > 0 ? calcDiasCorrespondientes(emp.fecha_ingreso, vacConfig) : 14;
-  const usados = diasUsados(existentes as any[], periodo);
+  const usados = diasUsados(existentes as any[], periodo, editar?.id);
   const quedan = corresponden - usados - dias;
-  const error = validarCarga({ empleadoId: emp?.id ?? "", desde: form.desde, hasta: form.hasta, existentes: existentes as any[] });
+  const error = validarCarga({ empleadoId: emp?.id ?? "", desde: form.desde, hasta: form.hasta, existentes: existentes as any[], excluirId: editar?.id });
+  const sinCambios = !!editar && form.desde === editar.fecha_desde.slice(0, 10) && form.hasta === editar.fecha_hasta.slice(0, 10)
+    && periodo === editar.periodo_anual && form.observaciones.trim() === (editar.observaciones ?? "").trim();
   const puedeAvisar = !!emp?.email && !!configGrupo?.notificaciones_email_activas;
+
+  const avisarPorEmail = async (asunto: string, cuerpo: string) => {
+    if (!avisar || !puedeAvisar || !emp) return;
+    await sendNotificationEmailIfEnabled(configGrupo, {
+      to: emp.email!,
+      subject: asunto,
+      html: `<h2>${asunto}</h2><p>Hola ${escaparHtml(emp.nombre)},</p><p>${cuerpo}</p><p>Saludos,<br/>RRHH</p>`,
+    });
+  };
+  const errorAlGuardar = (e: any) => toast.error(e?.message?.includes("row-level security")
+    ? "No tenés permiso para modificar vacaciones." : "No se pudieron guardar las vacaciones.");
 
   const guardar = () => {
     if (!emp || error) return;
+    if (editar) {
+      modificar.mutate({
+        id: editar.id,
+        fecha_desde: form.desde,
+        fecha_hasta: form.hasta,
+        dias_solicitados: dias,
+        periodo_anual: periodo,
+        observaciones: form.observaciones.trim() || null,
+      }, {
+        onSuccess: async () => {
+          toast.success(`Vacaciones de ${emp.apellido}, ${emp.nombre} modificadas`);
+          await avisarPorEmail("Tus vacaciones cambiaron",
+            `RRHH modificó tus vacaciones. Antes: del ${formatoFecha(editar.fecha_desde)} al ${formatoFecha(editar.fecha_hasta)}. Ahora: del ${formatoFecha(form.desde)} al ${formatoFecha(form.hasta)} (${dias} días, período ${escaparHtml(periodo)}).`);
+          onOpenChange(false);
+        },
+        onError: errorAlGuardar,
+      });
+      return;
+    }
     cargar.mutate({
       empleado_id: emp.id,
       fecha_desde: form.desde,
@@ -78,16 +129,11 @@ export default function CargarVacacionesDialog({ open, onOpenChange, empleado, e
     }, {
       onSuccess: async () => {
         toast.success(`Vacaciones cargadas a ${emp.apellido}, ${emp.nombre}`);
-        if (avisar && puedeAvisar) {
-          await sendNotificationEmailIfEnabled(configGrupo, {
-            to: emp.email!,
-            subject: "Vacaciones cargadas",
-            html: `<h2>Vacaciones cargadas ✅</h2><p>Hola ${escaparHtml(emp.nombre)},</p><p>RRHH registró tus vacaciones del ${formatoFecha(form.desde)} al ${formatoFecha(form.hasta)} (${dias} días, período ${escaparHtml(periodo)}).</p><p>Saludos,<br/>RRHH</p>`,
-          });
-        }
+        await avisarPorEmail("Vacaciones cargadas",
+          `RRHH registró tus vacaciones del ${formatoFecha(form.desde)} al ${formatoFecha(form.hasta)} (${dias} días, período ${escaparHtml(periodo)}).`);
         onOpenChange(false);
       },
-      onError: (e: any) => toast.error(e?.message?.includes("row-level security") ? "No tenés permiso para cargar vacaciones." : "No se pudieron cargar las vacaciones."),
+      onError: errorAlGuardar,
     });
   };
 
@@ -95,8 +141,12 @@ export default function CargarVacacionesDialog({ open, onOpenChange, empleado, e
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Cargar vacaciones</DialogTitle>
-          <DialogDescription>Quedan aprobadas y se descuentan del saldo del empleado.</DialogDescription>
+          <DialogTitle>{editar ? "Modificar vacaciones" : "Cargar vacaciones"}</DialogTitle>
+          <DialogDescription>
+            {editar
+              ? `Cambiás las fechas; el estado sigue en «${etiquetaEstadoVac(editar.estado)}».`
+              : "Quedan aprobadas y se descuentan del saldo del empleado."}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -140,7 +190,7 @@ export default function CargarVacacionesDialog({ open, onOpenChange, empleado, e
             <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-0.5">
               <p>Período {periodo}: le corresponden <strong>{corresponden}</strong> días, usó <strong>{usados}</strong>.</p>
               {dias > 0 && (
-                <p>Esta carga: <strong>{dias}</strong> días corridos. Le quedarían <strong className={quedan < 0 ? "text-destructive" : ""}>{quedan}</strong>.</p>
+                <p>{editar ? "Con el cambio" : "Esta carga"}: <strong>{dias}</strong> días corridos. Le quedarían <strong className={quedan < 0 ? "text-destructive" : ""}>{quedan}</strong>.</p>
               )}
               {dias > 0 && quedan < 0 && <p className="text-destructive">Supera los días que le corresponden. Se puede cargar igual si es un acuerdo con el empleado.</p>}
             </div>
@@ -158,9 +208,9 @@ export default function CargarVacacionesDialog({ open, onOpenChange, empleado, e
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={guardar} disabled={!!error || cargar.isPending}>
-            {cargar.isPending && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
-            Cargar vacaciones
+          <Button onClick={guardar} disabled={!!error || guardando || sinCambios}>
+            {guardando && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
+            {editar ? "Guardar cambios" : "Cargar vacaciones"}
           </Button>
         </DialogFooter>
       </DialogContent>

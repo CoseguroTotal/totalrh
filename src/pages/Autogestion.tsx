@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { formatoFecha } from "@/lib/vacacionesCalendario";
+import EstadoVacacion from "@/components/vacaciones/EstadoVacacion";
 import { AvisoPresentacion, ListaAdjuntosPermiso } from "@/components/AdjuntosPermiso";
 import { DetallePermisoDialog, ResolucionPermiso } from "@/components/DetallePermiso";
 import { textoHorario } from "@/lib/horarioPermiso";
@@ -35,13 +36,6 @@ const estadoBadge: Record<string, string> = {
   pendiente: "bg-warning/15 text-warning",
   aprobada: "bg-success/15 text-success",
   rechazada: "bg-destructive/15 text-destructive",
-};
-
-const vacEstadoBadge: Record<string, string> = {
-  pendiente: "bg-warning/15 text-warning",
-  aprobada: "bg-success/15 text-success",
-  rechazada: "bg-destructive/15 text-destructive",
-  cancelada: "bg-muted text-muted-foreground",
 };
 
 const memoEstadoBadge: Record<string, string> = {
@@ -360,9 +354,7 @@ export default function Autogestion() {
                       </p>
                       {sol.observaciones && <p className="text-xs text-muted-foreground">{sol.observaciones}</p>}
                     </div>
-                    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize", vacEstadoBadge[sol.estado])}>
-                      {sol.estado}
-                    </span>
+                    <EstadoVacacion estado={sol.estado} />
                   </div>
                 ))}
               </div>

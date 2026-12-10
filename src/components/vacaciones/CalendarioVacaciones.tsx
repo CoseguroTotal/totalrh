@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { badgeEstadoVac, enTramite, etiquetaEstadoVac } from "@/lib/vacacionesEstados";
 import {
   coloresPorEmpleado, diaSemanaLunes, fechaLocal, formatoFecha, nivelSuperposicion, ocupacionDelMes,
   personasDistintas, resumenDelMes, superposicionesPorSucursal, type Nivel, type SolicitudCal,
@@ -48,7 +49,7 @@ export default function CalendarioVacaciones({
   }, [solicitudes]);
 
   const visibles = useMemo(() => solicitudes.filter((s) =>
-    (s.estado === "aprobada" || (conPendientes && s.estado === "pendiente")) &&
+    (s.estado === "aprobada" || (conPendientes && enTramite(s.estado))) &&
     (sucursal === "todas" || s.empleado?.sucursal_id === sucursal)
   ), [solicitudes, conPendientes, sucursal]);
 
@@ -120,7 +121,7 @@ export default function CalendarioVacaciones({
           </Select>
         )}
         <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <Switch checked={conPendientes} onCheckedChange={setConPendientes} />Incluir pendientes de aprobación
+          <Switch checked={conPendientes} onCheckedChange={setConPendientes} />Incluir las que están en trámite
         </label>
         <div className="flex flex-wrap gap-2 text-sm">
           {hoyAusentes !== null && (
@@ -181,9 +182,9 @@ export default function CalendarioVacaciones({
                     {unicos.slice(0, 3).map((s) => (
                       <span
                         key={s.id}
-                        className={cn("truncate rounded px-1 py-0.5 text-[11px] font-medium text-white", s.estado === "pendiente" && "opacity-70 outline-dashed outline-1 outline-offset-[-1px] outline-white/80")}
+                        className={cn("truncate rounded px-1 py-0.5 text-[11px] font-medium text-white", enTramite(s.estado) && "opacity-70 outline-dashed outline-1 outline-offset-[-1px] outline-white/80")}
                         style={{ background: colores.get(s.empleado_id) }}
-                        title={`${s.empleado?.apellido}, ${s.empleado?.nombre} · ${formatoFecha(s.fecha_desde)} al ${formatoFecha(s.fecha_hasta)}${s.estado === "pendiente" ? " (pendiente)" : ""}`}
+                        title={`${s.empleado?.apellido}, ${s.empleado?.nombre} · ${formatoFecha(s.fecha_desde)} al ${formatoFecha(s.fecha_hasta)}${enTramite(s.estado) ? ` (${etiquetaEstadoVac(s.estado).toLowerCase()})` : ""}`}
                       >
                         {nombreCorto(s)}
                       </span>
@@ -268,9 +269,9 @@ function LineaDeTiempo({
               return (
                 <div
                   key={x.id}
-                  className={cn("h-7 rounded-md text-[11px] font-medium text-white flex items-center px-1.5 overflow-hidden", x.estado === "pendiente" && "opacity-70 outline-dashed outline-1 outline-offset-[-2px] outline-white")}
+                  className={cn("h-7 rounded-md text-[11px] font-medium text-white flex items-center px-1.5 overflow-hidden", enTramite(x.estado) && "opacity-70 outline-dashed outline-1 outline-offset-[-2px] outline-white")}
                   style={{ gridColumn: `${desde + 1} / ${hasta + 2}`, gridRow: 1, background: colores.get(x.empleado_id) }}
-                  title={`${formatoFecha(x.fecha_desde)} al ${formatoFecha(x.fecha_hasta)}${x.estado === "pendiente" ? " (pendiente)" : ""}`}
+                  title={`${formatoFecha(x.fecha_desde)} al ${formatoFecha(x.fecha_hasta)}${enTramite(x.estado) ? ` (${etiquetaEstadoVac(x.estado).toLowerCase()})` : ""}`}
                 >
                   <span className="truncate">{hasta - desde >= 2 ? `${diaMes(x.fecha_desde)} – ${diaMes(x.fecha_hasta)}` : ""}</span>
                 </div>
@@ -325,8 +326,8 @@ function DetalleDia({
                   {s.empleado?.sucursal?.nombre ? ` · ${s.empleado.sucursal.nombre}` : ""}
                 </p>
               </div>
-              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", s.estado === "pendiente" ? "bg-warning/15 text-warning" : "bg-success/15 text-success")}>
-                {s.estado === "pendiente" ? "Pendiente" : "Aprobada"}
+              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", badgeEstadoVac(s.estado))}>
+                {etiquetaEstadoVac(s.estado)}
               </span>
             </li>
           ))}

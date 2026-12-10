@@ -1,7 +1,9 @@
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { formatoFecha } from "@/lib/vacacionesCalendario";
-import { puedeCargarVacaciones } from "@/lib/vacacionesCarga";
+import { puedeCargarVacaciones, sePuedeModificar } from "@/lib/vacacionesCarga";
 import CargarVacacionesDialog from "@/components/vacaciones/CargarVacacionesDialog";
+import EstadoVacacion from "@/components/vacaciones/EstadoVacacion";
+import { emailCambioEstado, enTramite, etiquetaEstadoVac } from "@/lib/vacacionesEstados";
 import { textoHorario } from "@/lib/horarioPermiso";
 import { DetallePermisoDialog, ESTADO_PERMISO_BADGE, ResolucionPermiso, type Resolucion } from "@/components/DetallePermiso";
 import { usePerfiles, useSessionUserId } from "@/hooks/useMuro";
@@ -65,12 +67,6 @@ const estadoEstudioLabel: Record<string, string> = {
   completo: "Completo", en_curso: "En curso", incompleto: "Incompleto",
 };
 
-const estadoSolicitudBadge: Record<string, string> = {
-  pendiente: "bg-warning/15 text-warning",
-  aprobada: "bg-success/15 text-success",
-  rechazada: "bg-destructive/15 text-destructive",
-};
-
 const categoriasDocumento = [
   { value: "documento_personal", label: "Documento Personal" },
   { value: "permiso", label: "Permiso" },
@@ -116,6 +112,18 @@ export default function LegajoDetail() {
   const { data: vacConfig = [] } = useVacacionesConfig(emp?.empresa_id);
   const updateVac = useUpdateSolicitudVacaciones();
   const [cargarVacOpen, setCargarVacOpen] = useState(false);
+  const [editandoVac, setEditandoVac] = useState<any | null>(null);
+  const cambiarEstadoVac = async (sol: any, estado: string) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    updateVac.mutate({ id: sol.id, estado, aprobado_por: user?.id }, {
+      onSuccess: async () => {
+        toast.success(`Vacaciones: ${etiquetaEstadoVac(estado)}`);
+        const email = emp ? emailCambioEstado(emp.nombre, sol.fecha_desde, sol.fecha_hasta, estado) : null;
+        if (emp?.email && email) await sendNotificationEmailIfEnabled(configGrupo, { to: emp.email, ...email });
+      },
+      onError: () => toast.error("No se pudo cambiar el estado."),
+    });
+  };
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadCategoria, setUploadCategoria] = useState("otro");
@@ -709,7 +717,11 @@ export default function LegajoDetail() {
               )}
             </div>
             {puedeCargarVacaciones(role) && (
-              <CargarVacacionesDialog open={cargarVacOpen} onOpenChange={setCargarVacOpen} empleado={emp} />
+              <>
+                <CargarVacacionesDialog open={cargarVacOpen} onOpenChange={setCargarVacOpen} empleado={emp} />
+                <CargarVacacionesDialog open={!!editandoVac} onOpenChange={(v) => { if (!v) setEditandoVac(null); }}
+                  empleado={emp} editar={editandoVac} />
+              </>
             )}
             {emp && vacConfig.length > 0 && (
               <div className="rounded-lg border p-3 mb-4 bg-muted/30">
@@ -730,39 +742,17 @@ export default function LegajoDetail() {
                       </p>
                       {sol.observaciones && <p className="text-xs text-muted-foreground">{sol.observaciones}</p>}
                     </div>
-                    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize", estadoSolicitudBadge[sol.estado] || "bg-muted text-muted-foreground")}>
-                      {sol.estado}
-                    </span>
-                    {sol.estado === "pendiente" && canEdit && (
+                    <EstadoVacacion estado={sol.estado} puedeCambiar={puedeCargarVacaciones(role)} disabled={updateVac.isPending}
+                      onCambiar={(e) => cambiarEstadoVac(sol, e)} />
+                    {puedeCargarVacaciones(role) && sePuedeModificar(sol.estado) && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditandoVac(sol)} title="Modificar fechas" aria-label="Modificar fechas">
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    {enTramite(sol.estado) && puedeCargarVacaciones(role) && (
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-success" onClick={async () => {
-                          const { data: { user } } = await supabase.auth.getUser();
-                          updateVac.mutate({ id: sol.id, estado: "aprobada", aprobado_por: user?.id }, {
-                            onSuccess: async () => {
-                              if (emp?.email) {
-                                await sendNotificationEmailIfEnabled(configGrupo, {
-                                  to: emp.email,
-                                  subject: "Vacaciones aprobadas",
-                                  html: `<h2>Vacaciones Aprobadas ✅</h2><p>Hola ${escaparHtml(emp.nombre)},</p><p>Tu solicitud de vacaciones del ${formatoFecha(sol.fecha_desde)} al ${formatoFecha(sol.fecha_hasta)} ha sido <strong>aprobada</strong>.</p><p>Saludos,<br/>RRHH</p>`,
-                                });
-                              }
-                            }
-                          });
-                        }} title="Aprobar"><Check className="h-3.5 w-3.5" /></Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={async () => {
-                          const { data: { user } } = await supabase.auth.getUser();
-                          updateVac.mutate({ id: sol.id, estado: "rechazada", aprobado_por: user?.id }, {
-                            onSuccess: async () => {
-                              if (emp?.email) {
-                                await sendNotificationEmailIfEnabled(configGrupo, {
-                                  to: emp.email,
-                                  subject: "Vacaciones rechazadas",
-                                  html: `<h2>Vacaciones Rechazadas ❌</h2><p>Hola ${escaparHtml(emp.nombre)},</p><p>Tu solicitud de vacaciones del ${formatoFecha(sol.fecha_desde)} al ${formatoFecha(sol.fecha_hasta)} ha sido <strong>rechazada</strong>.</p><p>Saludos,<br/>RRHH</p>`,
-                                });
-                              }
-                            }
-                          });
-                        }} title="Rechazar"><X className="h-3.5 w-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-success" onClick={() => cambiarEstadoVac(sol, "aprobada")} title="Aprobar"><Check className="h-3.5 w-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => cambiarEstadoVac(sol, "rechazada")} title="Rechazar"><X className="h-3.5 w-3.5" /></Button>
                       </div>
                     )}
                   </div>

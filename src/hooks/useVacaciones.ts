@@ -55,7 +55,7 @@ export function useSolicitudesVacaciones(empresaId?: string) {
     queryFn: async () => {
       let q = supabase
         .from("solicitudes_vacaciones")
-        .select("*, empleado:empleados(id, nombre, apellido, legajo, empresa_id, fecha_ingreso, puesto, avatar_url, sucursal_id, sucursal:sucursales(id, nombre))")
+        .select("*, empleado:empleados(id, nombre, apellido, legajo, email, empresa_id, fecha_ingreso, puesto, avatar_url, sucursal_id, sucursal:sucursales(id, nombre))")
         .order("created_at", { ascending: false });
       if (empresaId) {
         q = q.eq("empleado.empresa_id", empresaId);
@@ -123,6 +123,29 @@ export function useCargarVacaciones() {
         ...v, estado: "aprobada", aprobado_por: user?.id ?? null,
       });
       if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["solicitudes_vacaciones"] });
+      qc.invalidateQueries({ queryKey: ["solicitudes_vacaciones_emp"] });
+    },
+  });
+}
+
+/** RRHH modifica las fechas de unas vacaciones. El estado no cambia. */
+export function useModificarVacaciones() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...v }: {
+      id: string;
+      fecha_desde: string;
+      fecha_hasta: string;
+      dias_solicitados: number;
+      periodo_anual: string;
+      observaciones: string | null;
+    }) => {
+      const { data, error } = await supabase.from("solicitudes_vacaciones").update(v).eq("id", id).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("row-level security");
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["solicitudes_vacaciones"] });

@@ -1,8 +1,10 @@
 import { useState, useMemo } from "react";
 import { useEmpleados, useEmpresas } from "@/hooks/useEmpleados";
 import { useUserRole } from "@/hooks/useUserRole";
-import { puedeCargarVacaciones } from "@/lib/vacacionesCarga";
+import { puedeCargarVacaciones, sePuedeModificar } from "@/lib/vacacionesCarga";
 import CargarVacacionesDialog from "@/components/vacaciones/CargarVacacionesDialog";
+import EstadoVacacion from "@/components/vacaciones/EstadoVacacion";
+import { emailCambioEstado, enTramite, etiquetaEstadoVac } from "@/lib/vacacionesEstados";
 import {
   useVacacionesConfig, useSaveVacacionesConfig, useDeleteVacacionesConfig,
   useSolicitudesVacaciones, useUpdateSolicitudVacaciones,
@@ -15,8 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Plus, Trash2, Check, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Loader2, Plus, Trash2, Check, X, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import jsPDF from "jspdf";
@@ -24,13 +25,6 @@ import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import CalendarioVacaciones from "@/components/vacaciones/CalendarioVacaciones";
 import { fechaLocal, formatoFecha, type SolicitudCal } from "@/lib/vacacionesCalendario";
-
-const estadoBadge: Record<string, string> = {
-  pendiente: "bg-warning/15 text-warning",
-  aprobada: "bg-success/15 text-success",
-  rechazada: "bg-destructive/15 text-destructive",
-  cancelada: "bg-muted text-muted-foreground",
-};
 
 export default function Vacaciones() {
   const { data: empresas = [] } = useEmpresas();
@@ -82,12 +76,12 @@ export default function Vacaciones() {
 function SolicitudesTab({ empresaId }: { empresaId: string }) {
   const { data: solicitudes = [], isLoading } = useSolicitudesVacaciones(empresaId);
   const updateSolicitud = useUpdateSolicitudVacaciones();
-  const { canEdit } = useCanEdit("vacaciones");
   const { data: configGrupo } = useConfigGrupo();
   const { data: rol } = useUserRole();
   const puedeCargar = puedeCargarVacaciones(rol);
   const { data: empleados = [] } = useEmpleados({ enabled: puedeCargar });
   const [cargarOpen, setCargarOpen] = useState(false);
+  const [editando, setEditando] = useState<any | null>(null);
   const empleadosEmpresa = useMemo(
     () => empleados.filter((e: any) => e.empresa_id === empresaId && e.estado !== "Baja"),
     [empleados, empresaId]
@@ -99,20 +93,11 @@ function SolicitudesTab({ empresaId }: { empresaId: string }) {
     const { data: { user } } = await supabase.auth.getUser();
     updateSolicitud.mutate({ id: sol.id, estado, aprobado_por: user?.id }, {
       onSuccess: async () => {
-        toast.success(`Solicitud ${estado}`);
-        // Send email notification if enabled
-        const empleadoEmail = sol.empleado?.email;
-        if (empleadoEmail) {
-          const estadoLabel = estado === "aprobada" ? "aprobadas ✅" : "rechazadas ❌";
-          const fechaDesde = formatoFecha(sol.fecha_desde);
-          const fechaHasta = formatoFecha(sol.fecha_hasta);
-          await sendNotificationEmailIfEnabled(configGrupo, {
-            to: empleadoEmail,
-            subject: `Vacaciones ${estado}`,
-            html: `<h2>Vacaciones ${estadoLabel}</h2><p>Hola ${sol.empleado?.nombre},</p><p>Tu solicitud de vacaciones del ${fechaDesde} al ${fechaHasta} ha sido <strong>${estado}</strong>.</p><p>Saludos,<br/>RRHH</p>`,
-          });
-        }
+        toast.success(`Vacaciones de ${sol.empleado?.apellido}: ${etiquetaEstadoVac(estado)}`);
+        const email = emailCambioEstado(sol.empleado?.nombre ?? "", sol.fecha_desde, sol.fecha_hasta, estado);
+        if (sol.empleado?.email && email) await sendNotificationEmailIfEnabled(configGrupo, { to: sol.empleado.email, ...email });
       },
+      onError: () => toast.error("No se pudo cambiar el estado."),
     });
   };
 
@@ -127,6 +112,10 @@ function SolicitudesTab({ empresaId }: { empresaId: string }) {
         )}
       </div>
       {puedeCargar && <CargarVacacionesDialog open={cargarOpen} onOpenChange={setCargarOpen} empleados={empleadosEmpresa} />}
+      {puedeCargar && (
+        <CargarVacacionesDialog open={!!editando} onOpenChange={(v) => { if (!v) setEditando(null); }}
+          empleado={editando?.empleado} editar={editando} />
+      )}
       {filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin solicitudes para esta empresa.</p>
       ) : (
@@ -141,10 +130,14 @@ function SolicitudesTab({ empresaId }: { empresaId: string }) {
                 </p>
                 {sol.observaciones && <p className="text-xs text-muted-foreground mt-0.5">{sol.observaciones}</p>}
               </div>
-              <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize", estadoBadge[sol.estado])}>
-                {sol.estado}
-              </span>
-              {sol.estado === "pendiente" && canEdit && (
+              <EstadoVacacion estado={sol.estado} puedeCambiar={puedeCargar} disabled={updateSolicitud.isPending}
+                onCambiar={(e) => handleEstado(sol, e)} />
+              {puedeCargar && sePuedeModificar(sol.estado) && (
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditando(sol)} title="Modificar fechas" aria-label="Modificar fechas">
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+              )}
+              {enTramite(sol.estado) && puedeCargar && (
                 <div className="flex gap-1">
                   <Button variant="ghost" size="icon" className="h-7 w-7 text-success" onClick={() => handleEstado(sol, "aprobada")} title="Aprobar">
                     <Check className="h-3.5 w-3.5" />
