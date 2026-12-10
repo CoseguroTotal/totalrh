@@ -3453,13 +3453,7 @@ export type Database = {
       estado_liquidacion: "borrador" | "confirmada"
       estado_memorandum: "borrador" | "enviado" | "recibido" | "firmado"
       estado_solicitud: "pendiente" | "aprobada" | "rechazada"
-      estado_vacacion:
-        | "pendiente"
-        | "aprobada"
-        | "rechazada"
-        | "cancelada"
-        | "en_revision"
-        | "preaprobada"
+      estado_vacacion: "pendiente" | "aprobada" | "rechazada" | "cancelada"
       estado_vacante: "abierta" | "cerrada" | "pausada"
       nivel_estudio:
         | "primario"
@@ -3624,14 +3618,7 @@ export const Constants = {
       estado_liquidacion: ["borrador", "confirmada"],
       estado_memorandum: ["borrador", "enviado", "recibido", "firmado"],
       estado_solicitud: ["pendiente", "aprobada", "rechazada"],
-      estado_vacacion: [
-        "pendiente",
-        "aprobada",
-        "rechazada",
-        "cancelada",
-        "en_revision",
-        "preaprobada",
-      ],
+      estado_vacacion: ["pendiente", "aprobada", "rechazada", "cancelada"],
       estado_vacante: ["abierta", "cerrada", "pausada"],
       nivel_estudio: [
         "primario",
