@@ -105,6 +105,32 @@ export function useSaveSolicitudVacaciones() {
   });
 }
 
+/** RRHH carga vacaciones a un empleado: quedan aprobadas por quien las carga. */
+export function useCargarVacaciones() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: {
+      empleado_id: string;
+      fecha_desde: string;
+      fecha_hasta: string;
+      dias_solicitados: number;
+      dias_correspondientes: number;
+      periodo_anual: string;
+      observaciones?: string;
+    }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { error } = await supabase.from("solicitudes_vacaciones").insert({
+        ...v, estado: "aprobada", aprobado_por: user?.id ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["solicitudes_vacaciones"] });
+      qc.invalidateQueries({ queryKey: ["solicitudes_vacaciones_emp"] });
+    },
+  });
+}
+
 export function useUpdateSolicitudVacaciones() {
   const qc = useQueryClient();
   return useMutation({

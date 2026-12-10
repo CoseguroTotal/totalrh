@@ -1,5 +1,8 @@
 import { useState, useMemo } from "react";
-import { useEmpresas } from "@/hooks/useEmpleados";
+import { useEmpleados, useEmpresas } from "@/hooks/useEmpleados";
+import { useUserRole } from "@/hooks/useUserRole";
+import { puedeCargarVacaciones } from "@/lib/vacacionesCarga";
+import CargarVacacionesDialog from "@/components/vacaciones/CargarVacacionesDialog";
 import {
   useVacacionesConfig, useSaveVacacionesConfig, useDeleteVacacionesConfig,
   useSolicitudesVacaciones, useUpdateSolicitudVacaciones,
@@ -81,6 +84,14 @@ function SolicitudesTab({ empresaId }: { empresaId: string }) {
   const updateSolicitud = useUpdateSolicitudVacaciones();
   const { canEdit } = useCanEdit("vacaciones");
   const { data: configGrupo } = useConfigGrupo();
+  const { data: rol } = useUserRole();
+  const puedeCargar = puedeCargarVacaciones(rol);
+  const { data: empleados = [] } = useEmpleados({ enabled: puedeCargar });
+  const [cargarOpen, setCargarOpen] = useState(false);
+  const empleadosEmpresa = useMemo(
+    () => empleados.filter((e: any) => e.empresa_id === empresaId && e.estado !== "Baja"),
+    [empleados, empresaId]
+  );
 
   const filtered = solicitudes.filter((s: any) => s.empleado?.empresa_id === empresaId);
 
@@ -109,7 +120,13 @@ function SolicitudesTab({ empresaId }: { empresaId: string }) {
 
   return (
     <div className="rounded-xl border bg-card p-5 shadow-sm">
-      <h3 className="text-sm font-medium mb-4">Solicitudes de Vacaciones</h3>
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h3 className="text-sm font-medium">Solicitudes de Vacaciones</h3>
+        {puedeCargar && (
+          <Button size="sm" onClick={() => setCargarOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" />Cargar vacaciones</Button>
+        )}
+      </div>
+      {puedeCargar && <CargarVacacionesDialog open={cargarOpen} onOpenChange={setCargarOpen} empleados={empleadosEmpresa} />}
       {filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin solicitudes para esta empresa.</p>
       ) : (

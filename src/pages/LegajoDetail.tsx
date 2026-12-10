@@ -1,5 +1,7 @@
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { formatoFecha } from "@/lib/vacacionesCalendario";
+import { puedeCargarVacaciones } from "@/lib/vacacionesCarga";
+import CargarVacacionesDialog from "@/components/vacaciones/CargarVacacionesDialog";
 import { textoHorario } from "@/lib/horarioPermiso";
 import { DetallePermisoDialog, ESTADO_PERMISO_BADGE, ResolucionPermiso, type Resolucion } from "@/components/DetallePermiso";
 import { usePerfiles, useSessionUserId } from "@/hooks/useMuro";
@@ -113,6 +115,7 @@ export default function LegajoDetail() {
   const { data: solicitudesVac = [] } = useSolicitudesVacacionesEmpleado(id);
   const { data: vacConfig = [] } = useVacacionesConfig(emp?.empresa_id);
   const updateVac = useUpdateSolicitudVacaciones();
+  const [cargarVacOpen, setCargarVacOpen] = useState(false);
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadCategoria, setUploadCategoria] = useState("otro");
@@ -699,7 +702,15 @@ export default function LegajoDetail() {
           <div className="rounded-xl border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-medium flex items-center gap-2"><Palmtree className="h-4 w-4" />Vacaciones</h3>
+              {puedeCargarVacaciones(role) && (
+                <Button variant="ghost" size="sm" onClick={() => setCargarVacOpen(true)}>
+                  <Plus className="h-3.5 w-3.5 mr-1" />Cargar vacaciones
+                </Button>
+              )}
             </div>
+            {puedeCargarVacaciones(role) && (
+              <CargarVacacionesDialog open={cargarVacOpen} onOpenChange={setCargarVacOpen} empleado={emp} />
+            )}
             {emp && vacConfig.length > 0 && (
               <div className="rounded-lg border p-3 mb-4 bg-muted/30">
                 <p className="text-sm">Días correspondientes por antigüedad: <strong>{calcDiasCorrespondientes(emp.fecha_ingreso, vacConfig)}</strong></p>
