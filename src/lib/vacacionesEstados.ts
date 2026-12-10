@@ -53,3 +53,17 @@ export function emailCambioEstado(nombre: string, desde: string, hasta: string, 
     html: `<h2>${a.asunto}</h2><p>Hola ${escaparHtml(nombre)},</p><p>Tus vacaciones del ${formatoFecha(desde)} al ${formatoFecha(hasta)} ${a.texto}.</p><p>Saludos,<br/>RRHH</p>`,
   };
 }
+
+/** Color fijo de cada estado en el calendario (mismo tono que su etiqueta). */
+const COLOR_ESTADO: Record<EstadoVacacion, string> = {
+  pendiente: "#d97706",   // ámbar
+  en_revision: "#0284c7", // celeste
+  preaprobada: "#7c3aed", // violeta
+  aprobada: "#059669",    // verde
+  rechazada: "#dc2626",
+  cancelada: "#6b7280",
+};
+export const colorEstadoVac = (e: string) => COLOR_ESTADO[e as EstadoVacacion] ?? "#6b7280";
+
+/** Estados que se ven en el calendario, en el orden de la referencia. */
+export const ESTADOS_CALENDARIO: EstadoVacacion[] = ["pendiente", "en_revision", "preaprobada", "aprobada"];

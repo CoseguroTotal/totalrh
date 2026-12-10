@@ -29,3 +29,14 @@ describe("instalación de demo o de cliente", () => {
     expect(esInstalacionDemo(undefined)).toBe(false);
   });
 });
+
+describe("detección de la Demo con el dominio nuevo de Lovable", async () => {
+  const { esDemoSegunEnv } = await import("@/lib/modo");
+  it("la reconoce por el id del proyecto aunque la dirección sea *.lovable.cloud", () => {
+    expect(esDemoSegunEnv({ VITE_SUPABASE_PROJECT_ID: "dzplslzugrlwlrfjetjw", VITE_SUPABASE_URL: "https://c--7d0d8b19-prod.lovable.cloud" })).toBe(true);
+    expect(esDemoSegunEnv({ VITE_SUPABASE_URL: "https://dzplslzugrlwlrfjetjw.supabase.co" })).toBe(true);
+  });
+  it("un cliente no es Demo", () => {
+    expect(esDemoSegunEnv({ VITE_SUPABASE_PROJECT_ID: "zhusqgrrhpmclcmejqmx", VITE_SUPABASE_URL: "https://c--afa5-prod.lovable.cloud" })).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { diasCorridos, diasUsados, periodoSugerido, puedeCargarVacaciones, sePuedeModificar, superpuestas, validarCarga } from "@/lib/vacacionesCarga";
-import { emailCambioEstado, enTramite, etiquetaEstadoVac, siguientesEstados } from "@/lib/vacacionesEstados";
+import { colorEstadoVac, emailCambioEstado, enTramite, ESTADOS_CALENDARIO, etiquetaEstadoVac, siguientesEstados } from "@/lib/vacacionesEstados";
 
 const v = (desde: string, hasta: string, estado = "aprobada", periodo = "2026", dias = 0) =>
   ({ fecha_desde: desde, fecha_hasta: hasta, estado, periodo_anual: periodo, dias_solicitados: dias });
@@ -91,5 +91,13 @@ describe("estados de vacaciones: en revisión y preaprobada", () => {
     expect(m.html).toContain("14/12/2026");
     expect(m.html).not.toContain("<b>Ana</b>");
     expect(emailCambioEstado("Ana", "2026-12-14", "2026-12-20", "pendiente")).toBeNull();
+  });
+});
+
+describe("colores del calendario", () => {
+  it("cada estado tiene su color y no se repiten entre los que se ven", () => {
+    const cs = ESTADOS_CALENDARIO.map(colorEstadoVac);
+    expect(new Set(cs).size).toBe(ESTADOS_CALENDARIO.length);
+    expect(ESTADOS_CALENDARIO).toEqual(["pendiente", "en_revision", "preaprobada", "aprobada"]);
   });
 });
