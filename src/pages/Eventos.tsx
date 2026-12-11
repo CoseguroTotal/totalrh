@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  CalendarDays, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, Loader2, MapPin, Plus, Trash2, Users,
+  CalendarDays, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, Loader2, MapPin, Pencil, Plus, Trash2, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useEsModerador, usePerfiles, useSessionUserId } from "@/hooks/useMuro";
 import {
-  TIPOS_EVENTO, conteoAsistencia, eventosPorDia, horario, useCrearEvento, useEliminarEvento, useEventos, useResponderEvento,
+  TIPOS_EVENTO, conteoAsistencia, destinatariosCambio, eventosPorDia, horario, partesAR, useCrearEvento, useEditarEvento, useEliminarEvento, useEventos, useResponderEvento,
   type Evento, type Respuesta, type TipoEvento,
 } from "@/hooks/useEventos";
 import { UserAvatar, nombreCompleto } from "@/components/muro/MuroComponents";
@@ -55,6 +55,7 @@ export default function Eventos() {
   const [mes0, setMes0] = useState(hoy.getMonth());
   const [diaSel, setDiaSel] = useState<number | null>(hoy.getDate());
   const [nuevo, setNuevo] = useState(false);
+  const [editando, setEditando] = useState<Evento | null>(null);
   const [params, setParams] = useSearchParams();
   const { data: esModerador = false } = useEsModerador();
 
@@ -184,8 +185,9 @@ export default function Eventos() {
       </div>
 
       <FeriadosDialog open={verFeriados} onOpenChange={setVerFeriados} puedeEditar={esModerador} />
-      {abierto && <DetalleEvento e={abierto} esModerador={esModerador} onClose={() => abrir(null)} />}
-      <NuevoEventoDialog open={nuevo} onOpenChange={setNuevo} fechaInicial={diaSel ? new Date(anio, mes0, diaSel) : new Date()} />
+      {abierto && !editando && <DetalleEvento e={abierto} esModerador={esModerador} onClose={() => abrir(null)} onEditar={() => setEditando(abierto)} />}
+      <EventoDialog open={nuevo} onOpenChange={setNuevo} fechaInicial={diaSel ? new Date(anio, mes0, diaSel) : new Date()} />
+      {editando && <EventoDialog open editar={editando} onOpenChange={(o) => !o && setEditando(null)} fechaInicial={new Date(editando.inicio)} />}
     </div>
   );
 }
@@ -210,7 +212,7 @@ function TarjetaEvento({ e, onClick }: { e: Evento; onClick: () => void }) {
   );
 }
 
-function DetalleEvento({ e, esModerador, onClose }: { e: Evento; esModerador: boolean; onClose: () => void }) {
+function DetalleEvento({ e, esModerador, onClose, onEditar }: { e: Evento; esModerador: boolean; onClose: () => void; onEditar: () => void }) {
   const { data: yo } = useSessionUserId();
   const responder = useResponderEvento(yo);
   const eliminar = useEliminarEvento();
@@ -269,7 +271,8 @@ function DetalleEvento({ e, esModerador, onClose }: { e: Evento; esModerador: bo
         )}
 
         {esModerador && (
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="outline" onClick={onEditar}><Pencil className="h-4 w-4 mr-1.5" />Editar evento</Button>
             <Button variant="ghost" className="text-destructive" disabled={eliminar.isPending}
               onClick={() => { if (confirm("¿Eliminar este evento?")) eliminar.mutate(e.id, { onSuccess: () => { toast.success("Evento eliminado"); onClose(); } }); }}>
               <Trash2 className="h-4 w-4 mr-1.5" />Eliminar evento
@@ -285,16 +288,34 @@ const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 /** Fecha y hora elegidas en Argentina a ISO. */
 const aIso = (fecha: string, hora: string) => new Date(`${fecha}T${hora || "00:00"}:00-03:00`).toISOString();
 
-function NuevoEventoDialog({ open, onOpenChange, fechaInicial }: { open: boolean; onOpenChange: (o: boolean) => void; fechaInicial: Date }) {
+/** Formulario cargado con un evento existente (fechas y horas en Argentina). */
+function desdeEvento(e: Evento) {
+  const ini = partesAR(e.inicio);
+  const fin = partesAR(e.fin ?? e.inicio);
+  return {
+    titulo: e.titulo, descripcion: e.descripcion ?? "", tipo: e.tipo, todo_el_dia: e.todo_el_dia,
+    fecha: ini.fecha, hora: e.todo_el_dia ? "09:00" : ini.hora, fechaFin: fin.fecha, horaFin: e.todo_el_dia || !e.fin ? "10:00" : fin.hora,
+    lugar: e.lugar ?? "", enlace: e.enlace ?? "", pide_asistencia: e.pide_asistencia, anunciar: false,
+  };
+}
+
+function EventoDialog({ open, onOpenChange, fechaInicial, editar }: { open: boolean; onOpenChange: (o: boolean) => void; fechaInicial: Date; editar?: Evento }) {
   const crear = useCrearEvento();
-  const [f, setF] = useState({
+  const editarEv = useEditarEvento();
+  const { data: yo } = useSessionUserId();
+  const [avisar, setAvisar] = useState(true);
+  const [f, setF] = useState(() => editar ? desdeEvento(editar) : {
     titulo: "", descripcion: "", tipo: "evento" as TipoEvento, todo_el_dia: false,
     fecha: isoLocal(fechaInicial), hora: "09:00", fechaFin: isoLocal(fechaInicial), horaFin: "10:00",
     lugar: "", enlace: "", pide_asistencia: true, anunciar: true,
   });
+  const original = useMemo(() => (editar ? JSON.stringify(desdeEvento(editar)) : ""), [editar]);
+  const sinCambios = !!editar && JSON.stringify(f) === original;
+  const aAvisar = editar ? destinatariosCambio(editar.asistencias, yo).length : 0;
+  const pendiente = crear.isPending || editarEv.isPending;
   // Sólo al abrir: si cambia la fecha con el diálogo abierto no se pisa lo que escribió el usuario
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) setF((x) => ({ ...x, fecha: isoLocal(fechaInicial), fechaFin: isoLocal(fechaInicial) })); }, [open]);
+  useEffect(() => { if (open && !editar) setF((x) => ({ ...x, fecha: isoLocal(fechaInicial), fechaFin: isoLocal(fechaInicial) })); }, [open]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const guardar = () => {
@@ -303,6 +324,17 @@ function NuevoEventoDialog({ open, onOpenChange, fechaInicial }: { open: boolean
     const inicio = aIso(f.fecha, f.todo_el_dia ? "00:00" : f.hora);
     const fin = f.todo_el_dia ? aIso(f.fechaFin || f.fecha, "23:59") : aIso(f.fechaFin || f.fecha, f.horaFin);
     if (new Date(fin) < new Date(inicio)) { toast.error("El fin no puede ser antes del inicio"); return; }
+    if (editar) {
+      editarEv.mutate({ antes: editar, avisar, yo, datos: { ...f, inicio, fin, lugar: f.lugar || null, enlace: f.enlace || null } }, {
+        onSuccess: ({ avisados, avisos }) => {
+          toast.success(avisados ? `Evento actualizado · se avisó a ${avisados} ${avisados === 1 ? "persona" : "personas"}` : "Evento actualizado");
+          if (avisos.length) toast.warning(`Se guardó, pero ${avisos.join(" y ")}`);
+          onOpenChange(false);
+        },
+        onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar"),
+      });
+      return;
+    }
     crear.mutate({ ...f, inicio, fin }, {
       onSuccess: () => { toast.success(f.anunciar ? "Evento creado y anunciado en el muro" : "Evento creado"); onOpenChange(false); setF((x) => ({ ...x, titulo: "", descripcion: "", lugar: "", enlace: "" })); },
       onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo crear"),
@@ -312,7 +344,12 @@ function NuevoEventoDialog({ open, onOpenChange, fechaInicial }: { open: boolean
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><CalendarPlus className="h-5 w-5 text-sky-500" />Nuevo evento</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {editar ? <><Pencil className="h-5 w-5 text-sky-500" />Editar evento</> : <><CalendarPlus className="h-5 w-5 text-sky-500" />Nuevo evento</>}
+          </DialogTitle>
+          {editar && <DialogDescription>Las respuestas de asistencia se mantienen.</DialogDescription>}
+        </DialogHeader>
         <div className="space-y-4">
           <div><Label>Título</Label><Input className="mt-1.5" value={f.titulo} onChange={(e) => set("titulo", e.target.value)} placeholder="Ej.: Capacitación en seguridad e higiene" maxLength={160} /></div>
           <div className="grid grid-cols-2 gap-3">
@@ -335,11 +372,17 @@ function NuevoEventoDialog({ open, onOpenChange, fechaInicial }: { open: boolean
           <div><Label>Enlace (opcional)</Label><Input className="mt-1.5" value={f.enlace} onChange={(e) => set("enlace", e.target.value)} placeholder="https://meet.google.com/…" /></div>
           <div><Label>Descripción (opcional)</Label><Textarea className="mt-1.5" value={f.descripcion} onChange={(e) => set("descripcion", e.target.value)} maxLength={3000} /></div>
           <label className="flex items-center gap-2 text-sm"><Switch checked={f.pide_asistencia} onCheckedChange={(v) => set("pide_asistencia", v)} />Pedir confirmación de asistencia</label>
-          <label className="flex items-center gap-2 text-sm"><Switch checked={f.anunciar} onCheckedChange={(v) => set("anunciar", v)} />Anunciar en el muro y avisar a todos</label>
+          {!editar && <label className="flex items-center gap-2 text-sm"><Switch checked={f.anunciar} onCheckedChange={(v) => set("anunciar", v)} />Anunciar en el muro y avisar a todos</label>}
+          {editar && aAvisar > 0 && (
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={avisar} onCheckedChange={setAvisar} />
+              Si cambia la fecha o el lugar, avisar a {aAvisar === 1 ? "la persona que respondió" : `las ${aAvisar} personas que respondieron`}
+            </label>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={guardar} disabled={crear.isPending}>{crear.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Crear evento"}</Button>
+          <Button onClick={guardar} disabled={pendiente || sinCambios}>{pendiente ? <Loader2 className="h-4 w-4 animate-spin" /> : editar ? "Guardar cambios" : "Crear evento"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

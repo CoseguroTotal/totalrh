@@ -43,3 +43,33 @@ describe("tareas", () => {
     expect(orden.map((x) => x.id)).toEqual(["vieja", "alta", "baja", "sin", "hecha"]);
   });
 });
+
+describe("editar eventos", async () => {
+  const { cambiosEvento, destinatariosCambio, partesAR, textoAnuncio } = await import("@/hooks/useEventos");
+  const base = {
+    titulo: "Capacitación", descripcion: "", tipo: "capacitacion" as const, inicio: "2027-03-10T12:00:00.000Z", fin: "2027-03-10T14:00:00.000Z",
+    todo_el_dia: false, lugar: "Sala 1", enlace: null, pide_asistencia: true,
+  };
+  it("lleva fecha y hora a Argentina para cargar el formulario", () => {
+    expect(partesAR("2027-03-10T12:00:00.000Z")).toEqual({ fecha: "2027-03-10", hora: "09:00" });
+    expect(partesAR("2027-03-11T02:30:00.000Z")).toEqual({ fecha: "2027-03-10", hora: "23:30" });
+  });
+  it("detecta qué cambió", () => {
+    expect(cambiosEvento(base, { ...base })).toEqual({ cuando: false, lugar: false, algo: false });
+    expect(cambiosEvento(base, { ...base, inicio: "2027-03-10T13:00:00.000Z" })).toMatchObject({ cuando: true, algo: true });
+    expect(cambiosEvento(base, { ...base, lugar: "Sala 2" })).toMatchObject({ cuando: false, lugar: true });
+    expect(cambiosEvento(base, { ...base, titulo: "Otra" })).toEqual({ cuando: false, lugar: false, algo: true });
+    expect(cambiosEvento(base, { ...base, lugar: " Sala 1 " }).lugar).toBe(false);
+  });
+  it("avisa a los que van o quizás, no a los que no van ni a quien edita", () => {
+    const as = [
+      { user_id: "a", respuesta: "voy" as const }, { user_id: "b", respuesta: "quizas" as const },
+      { user_id: "c", respuesta: "no_voy" as const }, { user_id: "yo", respuesta: "voy" as const },
+    ];
+    expect(destinatariosCambio(as, "yo")).toEqual(["a", "b"]);
+  });
+  it("arma el texto del anuncio del muro como la base", () => {
+    expect(textoAnuncio(base)).toBe("Capacitación\n10/03 · 09:00 h · Sala 1");
+    expect(textoAnuncio({ ...base, todo_el_dia: true, lugar: null })).toBe("Capacitación\n10/03");
+  });
+});

@@ -89,6 +89,7 @@ export default function LegajoDetail() {
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
   const [eventoOpen, setEventoOpen] = useState(false);
+  const [eventoEditar, setEventoEditar] = useState<{ id: string; tipo: string; fecha: string; titulo: string; descripcion: string | null } | null>(null);
   const [familiarOpen, setFamiliarOpen] = useState<{ open: boolean; familiar?: any }>({ open: false });
   const [estudioOpen, setEstudioOpen] = useState<{ open: boolean; estudio?: any }>({ open: false });
   const [sancionOpen, setSancionOpen] = useState(false);
@@ -150,6 +151,19 @@ export default function LegajoDetail() {
       toast.success("Empleado eliminado");
       queryClient.invalidateQueries({ queryKey: ["empleados"] });
       navigate("/legajos");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const borrarEventoLegajo = useMutation({
+    mutationFn: async (eventoId: string) => {
+      const { data, error } = await supabase.from("eventos_legajo").delete().eq("id", eventoId).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("No tenés permiso para eliminar este registro");
+    },
+    onSuccess: () => {
+      toast.success("Evento eliminado del historial");
+      queryClient.invalidateQueries({ queryKey: ["eventos_legajo", id] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -391,12 +405,12 @@ export default function LegajoDetail() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-medium">Historial de Eventos</h3>
               {canEdit && (
-                <Button variant="ghost" size="sm" onClick={() => setEventoOpen(true)}>
+                <Button variant="ghost" size="sm" onClick={() => { setEventoEditar(null); setEventoOpen(true); }}>
                   <Plus className="h-3.5 w-3.5 mr-1" />Agregar
                 </Button>
               )}
             </div>
-            <EventoFormDialog open={eventoOpen} onOpenChange={setEventoOpen} empleadoId={id!} />
+            <EventoFormDialog open={eventoOpen} onOpenChange={setEventoOpen} empleadoId={id!} editar={eventoEditar} />
             {events.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sin eventos registrados.</p>
             ) : (
@@ -405,12 +419,25 @@ export default function LegajoDetail() {
                   const config = eventIcon[ev.tipo] || eventIcon.cambio;
                   const Icon = config.icon;
                   return (
-                    <div key={ev.id} className="relative">
+                    <div key={ev.id} className="group relative">
                       <div className={cn("absolute -left-6 top-0.5 h-5 w-5 rounded-full flex items-center justify-center", config.color)}>
                         <Icon className="h-3 w-3" />
                       </div>
+                      {canEdit && (
+                        <div className="absolute right-0 top-0 flex gap-1">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Editar evento" title="Editar"
+                            onClick={() => { setEventoEditar(ev); setEventoOpen(true); }}>
+                            <Pencil className="h-3 w-3" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" aria-label="Eliminar evento" title="Eliminar"
+                            disabled={borrarEventoLegajo.isPending}
+                            onClick={() => { if (confirm(`¿Eliminar "${ev.titulo}" del historial?`)) borrarEventoLegajo.mutate(ev.id); }}>
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
                       <p className="text-xs text-muted-foreground">{formatoFecha(ev.fecha)}</p>
-                      <p className="text-sm font-medium">{ev.titulo}</p>
+                      <p className={cn("text-sm font-medium", canEdit && "pr-16")}>{ev.titulo}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{ev.descripcion}</p>
                     </div>
                   );
