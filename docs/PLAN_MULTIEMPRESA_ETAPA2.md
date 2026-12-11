@@ -141,6 +141,8 @@ El cobro (Mercado Pago, tramos por empleados) es de la etapa 3. Hasta entonces, 
 | 6 | **Panel de soporte.** | Bajo |
 | 7 | **Pruebas de punta a punta:** alta real con un email de prueba, vencimiento, suspensión, aislamiento entre dos altas nuevas y recorrido en el navegador. | — |
 
+**Avance (2026-12-11).** Tandas 1 y 2 listas para aplicar. La tanda 1 suma que una organización bloqueada igual pueda escribirle a soporte (sólo su propia conversación), para pedir contratar desde la pantalla de bloqueo. Vuelta atrás: `docs/multiempresa/vuelta_atras_e2_t1.sql`, ensayada. Pendiente: el email a soporte (`send-email`) no sale desde una organización bloqueada; el aviso en la campanita de soporte sí.
+
 Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. Solo reciben arreglos puntuales que no dependen de ella, como la plantilla de horarios.
 
 ## 9. Cosas a definir más adelante (no bloquean)

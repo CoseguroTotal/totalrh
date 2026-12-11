@@ -15,6 +15,7 @@ import { useChatRealtime, useNoLeidosTotal } from "@/hooks/useChat";
 import { cn } from "@/lib/utils";
 import GlobalSearch from "@/components/GlobalSearch";
 import UserMenu from "@/components/UserMenu";
+import { FranjaOrganizacion } from "@/components/OrganizacionGate";
 import { MarcaSimbolo } from "@/components/Marca";
 import { CLIENTE, logoTotalRH } from "@/marca";
 
@@ -104,6 +105,7 @@ export default function AppLayout() {
               <UserMenu />
             </div>
           </header>
+          <FranjaOrganizacion />
           <main
             className={cn(
               modoChat

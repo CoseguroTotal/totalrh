@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import AppLayout from "@/components/AppLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import OrganizacionGate from "@/components/OrganizacionGate";
 import EmployeeGuard from "@/components/EmployeeGuard";
 import AdminRoute from "@/components/AdminRoute";
 import RoleRoute from "@/components/RoleRoute";
@@ -90,39 +91,41 @@ const App = () => (
             <Route path="/registro" element={<RegistroEmpleado />} />
             <Route path="/instalar" element={<Instalar />} />
             <Route element={<ProtectedRoute />}>
-              <Route path="/registro-asistencia" element={<RegistroAsistencia />} />
-              <Route element={<AppLayout />}>
-                <Route element={<AutogestionGuard />}>
-                  <Route path="/muro" element={<Muro />} />
-                  <Route path="/mensajes" element={<Mensajes />} />
-                  <Route path="/mensajes/:id" element={<Mensajes />} />
-                  <Route path="/encuestas" element={<Encuestas />} />
-                  <Route path="/encuestas/nueva" element={<EncuestaEditor />} />
-                  <Route path="/encuestas/:id" element={<EncuestaDetalle />} />
-                  <Route path="/encuestas/:id/editar" element={<EncuestaEditor />} />
-                  <Route path="/apps" element={<Apps />} />
-                  <Route path="/eventos" element={<Eventos />} />
-                  <Route path="/tareas" element={<Tareas />} />
-                  <Route path="/grupos" element={<Grupos />} />
-                  <Route path="/grupos/:id" element={<GrupoDetalle />} />
-                  <Route path="/autogestion" element={<Autogestion />} />
-                  <Route path="/ayuda" element={<Ayuda />} />
-                  <Route path="/soporte" element={<Soporte />} />
-                </Route>
-                <Route element={<EmployeeGuard />}>
-                  <Route path="/app" element={<Dashboard />} />
-                  <Route path="/legajos" element={<Legajos />} />
-                  <Route path="/legajos/:id" element={<LegajoDetail />} />
-                  <Route path="/altas" element={<AltasPendientes />} />
-                  <Route path="/liquidacion" element={<Liquidacion />} />
-                  <Route path="/asistencia" element={<Asistencia />} />
-                  <Route path="/vacaciones" element={<Vacaciones />} />
-                  <Route path="/reportes" element={<Reportes />} />
-                  <Route path="/configuracion" element={<AdminRoute allow={["admin", "rrhh"]}><Configuracion /></AdminRoute>} />
-                  <Route element={<RoleRoute deny={["contador"]} />}>
-                    <Route path="/empresas" element={<Empresas />} />
-                    <Route path="/memorandums" element={<Memorandums />} />
-                    <Route path="/reclutamiento" element={<Reclutamiento />} />
+              <Route element={<OrganizacionGate />}>
+                <Route path="/registro-asistencia" element={<RegistroAsistencia />} />
+                <Route element={<AppLayout />}>
+                  <Route element={<AutogestionGuard />}>
+                    <Route path="/muro" element={<Muro />} />
+                    <Route path="/mensajes" element={<Mensajes />} />
+                    <Route path="/mensajes/:id" element={<Mensajes />} />
+                    <Route path="/encuestas" element={<Encuestas />} />
+                    <Route path="/encuestas/nueva" element={<EncuestaEditor />} />
+                    <Route path="/encuestas/:id" element={<EncuestaDetalle />} />
+                    <Route path="/encuestas/:id/editar" element={<EncuestaEditor />} />
+                    <Route path="/apps" element={<Apps />} />
+                    <Route path="/eventos" element={<Eventos />} />
+                    <Route path="/tareas" element={<Tareas />} />
+                    <Route path="/grupos" element={<Grupos />} />
+                    <Route path="/grupos/:id" element={<GrupoDetalle />} />
+                    <Route path="/autogestion" element={<Autogestion />} />
+                    <Route path="/ayuda" element={<Ayuda />} />
+                    <Route path="/soporte" element={<Soporte />} />
+                  </Route>
+                  <Route element={<EmployeeGuard />}>
+                    <Route path="/app" element={<Dashboard />} />
+                    <Route path="/legajos" element={<Legajos />} />
+                    <Route path="/legajos/:id" element={<LegajoDetail />} />
+                    <Route path="/altas" element={<AltasPendientes />} />
+                    <Route path="/liquidacion" element={<Liquidacion />} />
+                    <Route path="/asistencia" element={<Asistencia />} />
+                    <Route path="/vacaciones" element={<Vacaciones />} />
+                    <Route path="/reportes" element={<Reportes />} />
+                    <Route path="/configuracion" element={<AdminRoute allow={["admin", "rrhh"]}><Configuracion /></AdminRoute>} />
+                    <Route element={<RoleRoute deny={["contador"]} />}>
+                      <Route path="/empresas" element={<Empresas />} />
+                      <Route path="/memorandums" element={<Memorandums />} />
+                      <Route path="/reclutamiento" element={<Reclutamiento />} />
+                    </Route>
                   </Route>
                 </Route>
               </Route>
