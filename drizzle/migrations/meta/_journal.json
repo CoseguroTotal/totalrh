@@ -267,6 +267,13 @@
       "when": 1796909833692,
       "tag": "0037_vacaciones_en_revision_preaprobada",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797004069223,
+      "tag": "0038_multiempresa_e2_t1_estado_organizacion",
+      "breakpoints": true
     }
   ]
 }

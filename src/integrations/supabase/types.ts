@@ -1483,6 +1483,25 @@ export type Database = {
           },
         ]
       }
+      feriados_nacionales: {
+        Row: {
+          fecha: string
+          nombre: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          fecha: string
+          nombre: string
+          tipo?: string
+        }
+        Update: {
+          fecha?: string
+          nombre?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
       fichadas: {
         Row: {
           cargada_por: string | null
@@ -2225,31 +2244,112 @@ export type Database = {
       }
       organizaciones: {
         Row: {
+          contacto_email: string | null
+          contacto_nombre: string | null
           created_at: string
+          cuit: string | null
           estado: string
           id: string
           nombre: string
+          origen: string
           plan: string
+          prueba_hasta: string | null
           slug: string
+          suspendida_motivo: string | null
         }
         ComputedFields: never
         Insert: {
+          contacto_email?: string | null
+          contacto_nombre?: string | null
           created_at?: string
+          cuit?: string | null
           estado?: string
           id?: string
           nombre: string
+          origen?: string
           plan?: string
+          prueba_hasta?: string | null
           slug: string
+          suspendida_motivo?: string | null
         }
         Update: {
+          contacto_email?: string | null
+          contacto_nombre?: string | null
           created_at?: string
+          cuit?: string | null
           estado?: string
           id?: string
           nombre?: string
+          origen?: string
           plan?: string
+          prueba_hasta?: string | null
           slug?: string
+          suspendida_motivo?: string | null
         }
         Relationships: []
+      }
+      plantilla_conceptos: {
+        Row: {
+          activo: boolean
+          aplica_a: string
+          aplica_valores: string[]
+          base_calculo: string | null
+          base_codigo: string | null
+          cantidad_default: number | null
+          codigo: string
+          grupo: string | null
+          monto_fijo: number | null
+          nombre: string
+          orden: number | null
+          porcentaje: number | null
+          tipo: Database["public"]["Enums"]["tipo_concepto"]
+          tope_base: number | null
+          unidad: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          aplica_a?: string
+          aplica_valores?: string[]
+          base_calculo?: string | null
+          base_codigo?: string | null
+          cantidad_default?: number | null
+          codigo: string
+          grupo?: string | null
+          monto_fijo?: number | null
+          nombre: string
+          orden?: number | null
+          porcentaje?: number | null
+          tipo: Database["public"]["Enums"]["tipo_concepto"]
+          tope_base?: number | null
+          unidad?: string | null
+        }
+        Update: {
+          activo?: boolean
+          aplica_a?: string
+          aplica_valores?: string[]
+          base_calculo?: string | null
+          base_codigo?: string | null
+          cantidad_default?: number | null
+          codigo?: string
+          grupo?: string | null
+          monto_fijo?: number | null
+          nombre?: string
+          orden?: number | null
+          porcentaje?: number | null
+          tipo?: Database["public"]["Enums"]["tipo_concepto"]
+          tope_base?: number | null
+          unidad?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plantilla_conceptos_base_codigo_fkey"
+            columns: ["base_codigo"]
+            isOneToOne: false
+            referencedRelation: "plantilla_conceptos"
+            referencedColumns: ["codigo"]
+          },
+        ]
       }
       push_config: {
         Row: {
@@ -3208,6 +3308,7 @@ export type Database = {
     }
     Functions: {
       actualizar_mis_datos: { Args: { _datos: Json }; Returns: undefined }
+      borrar_organizacion: { Args: { _org: string }; Returns: number }
       cambiar_organizacion: {
         Args: { _organizacion_id: string }
         Returns: undefined
@@ -3255,6 +3356,19 @@ export type Database = {
         Args: { _abierto: boolean; _regenerar: boolean }
         Returns: string
       }
+      crear_organizacion: {
+        Args: {
+          _admin?: string
+          _contacto_email?: string
+          _contacto_nombre?: string
+          _cuit: string
+          _dias_prueba: number
+          _nombre: string
+          _origen: string
+        }
+        Returns: string
+      }
+      cuit_valido: { Args: { _cuit: string }; Returns: boolean }
       encuesta_publicar: { Args: { _encuesta_id: string }; Returns: string }
       encuesta_responder: {
         Args: { _encuesta_id: string; _respuestas: Json }
@@ -3333,6 +3447,18 @@ export type Database = {
         Returns: boolean
       }
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mi_organizacion_estado: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          dias_restantes: number
+          estado: string
+          habilitada: boolean
+          id: string
+          nombre: string
+          prueba_hasta: string
+          soporte: boolean
+        }[]
+      }
       mis_organizaciones: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3411,6 +3537,9 @@ export type Database = {
       }
       org_actual: { Args: Record<PropertyKey, never>; Returns: string }
       org_de_usuario: { Args: { _user_id: string }; Returns: string }
+      org_habilitada: { Args: { _org: string }; Returns: boolean }
+      org_seleccionada: { Args: Record<PropertyKey, never>; Returns: string }
+      org_seleccionada_de: { Args: { _user_id: string }; Returns: string }
       org_transicion_demo: { Args: Record<PropertyKey, never>; Returns: string }
       org_vigente: { Args: Record<PropertyKey, never>; Returns: string }
       solicitudes_destinatarios_gestion:
