@@ -160,7 +160,7 @@ Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. 
 - La importación de horarios no usa funciones nuevas en la base, así se puede llevar a Coseguro y Rupont sin migración.
 - Los primeros pasos se ven sólo con la empresa en período de prueba, y sólo para administración y RRHH.
 
-**Avance (2026-12-14, tanda 5).** Lista para aplicar. Migración `20261214210000_demo_por_interesado.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t5.sql`, ambas ensayadas en una base local con todas las migraciones. Decisiones:
+**Avance (2026-12-14, tanda 5).** Aplicada y publicada en la Demo, con un ensayo completo en la base real (deshecho). Falta un pedido de demo real, con su email. Migración `20261214210000_demo_por_interesado.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t5.sql`, ambas ensayadas en una base local con todas las migraciones. Decisiones:
 
 - `preparar_demo(lead, días)` crea la organización del interesado o le renueva el plazo. La creación y el vínculo con el interesado van en una sola transacción, así un doble clic no genera dos.
 - `sembrar_datos_ejemplo` corre después de crear las cuentas, porque el Muro, las tareas y cinco de los doce legajos son de esas personas. El legajo 0001 lleva el nombre del interesado.
