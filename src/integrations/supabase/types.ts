@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      altas_empresa: {
+        Row: {
+          codigo_hash: string
+          consumido_at: string | null
+          created_at: string
+          cuit: string
+          email: string
+          empresa: string
+          expira_at: string
+          id: string
+          intentos: number
+          ip: string | null
+          nombre: string
+          organizacion_id: string | null
+          telefono: string | null
+          terminos_at: string
+          terminos_version: string
+        }
+        ComputedFields: never
+        Insert: {
+          codigo_hash: string
+          consumido_at?: string | null
+          created_at?: string
+          cuit: string
+          email: string
+          empresa: string
+          expira_at: string
+          id?: string
+          intentos?: number
+          ip?: string | null
+          nombre: string
+          organizacion_id?: string | null
+          telefono?: string | null
+          terminos_at?: string
+          terminos_version: string
+        }
+        Update: {
+          codigo_hash?: string
+          consumido_at?: string | null
+          created_at?: string
+          cuit?: string
+          email?: string
+          empresa?: string
+          expira_at?: string
+          id?: string
+          intentos?: number
+          ip?: string | null
+          nombre?: string
+          organizacion_id?: string | null
+          telefono?: string | null
+          terminos_at?: string
+          terminos_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "altas_empresa_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       asignaciones_turno: {
         Row: {
           created_at: string
@@ -3369,6 +3432,7 @@ export type Database = {
         Returns: string
       }
       cuit_valido: { Args: { _cuit: string }; Returns: boolean }
+      email_registrado: { Args: { _email: string }; Returns: boolean }
       encuesta_publicar: { Args: { _encuesta_id: string }; Returns: string }
       encuesta_responder: {
         Args: { _encuesta_id: string; _respuestas: Json }
