@@ -8,6 +8,7 @@ import {
 import { CelebracionesCard, Composer, PostCard, type Celebracion } from "@/components/muro/MuroComponents";
 import { AccesosRapidos, AccesosRapidosMovil, ContactosCard, ProximosEventosCard } from "@/components/muro/MuroLaterales";
 import InstallPWAPrompt from "@/components/InstallPWAPrompt";
+import PasosArranque from "@/components/PasosArranque";
 import { MarcaMuroBanner } from "@/components/Marca";
 import { useGrupos } from "@/hooks/useGrupos";
 
@@ -102,6 +103,7 @@ export default function Muro() {
         <section className="lg:order-2 mx-auto w-full max-w-[680px] space-y-4 min-w-0">
           <MarcaMuroBanner />
           <AccesosRapidosMovil />
+          <PasosArranque />
           <InstallPWAPrompt />
           <Composer perfil={userId ? perfiles.get(userId) : null} esModerador={esModerador} inicial={saludo} destinos={misGrupos} />
 

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useEmpleados, useEmpresas } from "@/hooks/useEmpleados";
-import { Search, Filter, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
+import { Search, Filter, ChevronRight, Loader2, Plus, Trash2, FileSpreadsheet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import EmpleadoFormDialog from "@/components/EmpleadoFormDialog";
+import ImportarEmpleadosDialog from "@/components/ImportarEmpleadosDialog";
+import { useCanEdit } from "@/hooks/useCanEdit";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +22,8 @@ export default function Legajos() {
   const [search, setSearch] = useState("");
   const [filterEmpresa, setFilterEmpresa] = useState("Todas");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importarAbierto, setImportarAbierto] = useState(false);
+  const { canEdit } = useCanEdit("legajos");
   const { data: empleados, isLoading } = useEmpleados();
   const { data: empresas } = useEmpresas();
   const queryClient = useQueryClient();
@@ -47,18 +51,27 @@ export default function Legajos() {
 
   return (
     <div className="space-y-6">
-      <div className="animate-fade-in flex items-center justify-between">
+      <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Legajos Digitales</h1>
           <p className="text-sm text-muted-foreground mt-1">Gestión centralizada de legajos del personal</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)} size="sm">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Nuevo Empleado
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {canEdit && (
+            <Button onClick={() => setImportarAbierto(true)} size="sm" variant="outline">
+              <FileSpreadsheet className="h-4 w-4 mr-1.5" />
+              Importar desde Excel
+            </Button>
+          )}
+          <Button onClick={() => setDialogOpen(true)} size="sm">
+            <Plus className="h-4 w-4 mr-1.5" />
+            Nuevo Empleado
+          </Button>
+        </div>
       </div>
 
       <EmpleadoFormDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <ImportarEmpleadosDialog open={importarAbierto} onOpenChange={setImportarAbierto} />
 
       {/* Filters */}
       <div className="animate-slide-up flex flex-col sm:flex-row gap-3" style={{ animationDelay: "100ms" }}>

@@ -23,7 +23,7 @@ const ESPERA_REENVIO = 45;
 
 const PRIMEROS_PASOS = [
   { a: "/empresas", icono: Building2, titulo: "Completá tu empresa", detalle: "Datos, sucursales y la ubicación para el fichado." },
-  { a: "/legajos", icono: Users, titulo: "Cargá los legajos", detalle: "Uno por uno, con los datos de cada empleado." },
+  { a: "/legajos", icono: Users, titulo: "Cargá los legajos", detalle: "Todos juntos desde un Excel, o uno por uno." },
   { a: "/altas", icono: UserPlus, titulo: "Invitá a tu equipo", detalle: "Compartí el código para que cada uno cree su cuenta." },
 ];
 

@@ -153,6 +153,13 @@ Pendientes que salieron de esta tanda: recuperar la contraseña de un administra
 
 Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. Solo reciben arreglos puntuales que no dependen de ella, como la plantilla de horarios.
 
+**Avance (2026-12-14, tanda 4).** Tanda 3 aplicada y publicada en la Demo. Tanda 4 lista para aplicar: importación de empleados (`importar_empleados`), importación de horarios con plantilla y vista previa, primeros pasos en el Muro y nombre filtrado en los emails de la demo. Vuelta atrás: `docs/multiempresa/vuelta_atras_e2_t4.sql`. Decisiones:
+
+- `importar_empleados` es `SECURITY DEFINER`: con las políticas evaluadas por fila, 900 altas tardaban 8 segundos (el límite por pedido). Elige la organización una vez y filtra todo por ella; 1.990 altas tardan 0,2 segundos.
+- Una celda vacía nunca borra un dato. No se cambia el DNI de un legajo existente desde el Excel: se marca como error, porque casi siempre es otra persona.
+- La importación de horarios no usa funciones nuevas en la base, así se puede llevar a Coseguro y Rupont sin migración.
+- Los primeros pasos se ven sólo con la empresa en período de prueba, y sólo para administración y RRHH.
+
 ## 9. Cosas a definir más adelante (no bloquean)
 
 - **Límite de empleados durante la prueba.** Por ahora, sin límite.

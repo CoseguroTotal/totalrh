@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, MailCheck, ShieldCheck } from "lucide-react";
 import { requestDemoCode, verifyDemoCode, verifyMasterCode } from "@/lib/demoAccess";
+import { nombrePersonaValido } from "../../supabase/functions/_shared/alta-empresa-rules";
 
 const leadSchema = z.object({
-  nombre: z.string().trim().min(2, "Ingresá tu nombre").max(120),
+  nombre: z.string().trim().min(2, "Ingresá tu nombre").max(120).refine(nombrePersonaValido, "Ingresá tu nombre y apellido (sólo letras)"),
   email: z.string().trim().email("Email inválido").max(255),
   empresa: z.string().trim().max(120).optional(),
   telefono: z.string().trim().max(40).optional(),

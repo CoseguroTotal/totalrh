@@ -1,4 +1,5 @@
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escaparHtml } from "./alta-empresa-rules.ts";
 import { expiraCuenta } from "./demo-rules.ts";
 import { ORG_DEMO } from "./organizacion-rules.ts";
 
@@ -90,7 +91,7 @@ export async function enviarCredenciales(remitente: string | null, to: string, n
     <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e3e8ea">
       <div style="background:linear-gradient(135deg,#26A69A,#4FC3F7);padding:24px 28px;color:#fff"><h1 style="margin:0;font-size:20px">TotalRH — Tus accesos a la demo</h1></div>
       <div style="padding:28px">
-        <p style="font-size:15px;color:#28353a;margin:0 0 12px">Hola ${nombre},</p>
+        <p style="font-size:15px;color:#28353a;margin:0 0 12px">Hola ${escaparHtml(nombre)},</p>
         <p style="font-size:14px;color:#28353a;margin:0 0 16px">Creamos usuarios personales para que pruebes cada perfil del sistema. Son exclusivos para vos y vencen el <strong>${vence}</strong>.</p>
         <table style="width:100%;border-collapse:collapse;border:1px solid #eef2f3">${filas}</table>
         <p style="font-size:13px;margin:18px 0 0"><a href="${APP_URL}/login" style="color:#26A69A">Ingresar a la demo</a></p>
