@@ -3505,6 +3505,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      importar_empleados: { Args: { _filas: Json }; Returns: Json }
       is_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_manager_or_contador: {
         Args: Record<PropertyKey, never>

@@ -281,6 +281,13 @@
       "when": 1797258632734,
       "tag": "0039_multiempresa_e2_t3_altas_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797260383725,
+      "tag": "0040_importar_empleados",
+      "breakpoints": true
     }
   ]
 }
