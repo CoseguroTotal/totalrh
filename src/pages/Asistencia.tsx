@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ import { formatoFecha } from "@/lib/vacacionesCalendario";
 import { MapPin } from "lucide-react";
 import HorasExtraTab from "@/components/asistencia/HorasExtraTab";
 import RostrosTab from "@/components/asistencia/RostrosTab";
+import ImportarHorariosDialog from "@/components/asistencia/ImportarHorariosDialog";
 import { useUserRole } from "@/hooks/useUserRole";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -26,6 +28,7 @@ const tiposNovedad = ["ausencia", "tardanza", "licencia", "feriado", "justificad
 const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 export default function Asistencia() {
+  const [params] = useSearchParams();
   const [turnoDialog, setTurnoDialog] = useState<{ open: boolean; turno?: any }>({ open: false });
   const { canEdit } = useCanEdit("asistencia");
   const { data: rol } = useUserRole();
@@ -39,7 +42,7 @@ export default function Asistencia() {
         <p className="text-sm text-muted-foreground mt-1">Fichada, turnos, novedades y planillas de horario</p>
       </div>
 
-      <Tabs defaultValue="fichada" className="animate-slide-up">
+      <Tabs defaultValue={params.get("tab") ?? "fichada"} className="animate-slide-up">
         <TabsList className="w-full sm:w-auto sm:flex-wrap">
           <TabsTrigger value="fichada">Fichada</TabsTrigger>
           <TabsTrigger value="turnos">Turnos</TabsTrigger>
@@ -476,39 +479,7 @@ function PlanillasTab({ canEdit }: { canEdit: boolean }) {
     onError: (err: Error) => toast.error(err.message),
   });
 
-  const handleImportXLSX = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const ab = await file.arrayBuffer();
-    const wb = XLSX.read(ab);
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows: any[] = XLSX.utils.sheet_to_json(ws);
-    let count = 0;
-    for (const row of rows) {
-      const legajo = String(row["Legajo"] || "").trim();
-      const emp = activos.find((e) => e.legajo === legajo);
-      if (!emp) continue;
-      await supabase.from("asignaciones_turno").delete().eq("empleado_id", emp.id);
-      const inserts: any[] = [];
-      for (let d = 0; d <= 6; d++) {
-        const dayKey = diasSemana[d];
-        const val = row[dayKey];
-        if (!val) continue;
-        const parts = String(val).split("-").map((s: string) => s.trim());
-        if (parts.length === 2) {
-          inserts.push({ empleado_id: emp.id, dia_semana: d, hora_entrada: parts[0], hora_salida: parts[1] });
-        }
-      }
-      if (inserts.length > 0) {
-        await supabase.from("asignaciones_turno").insert(inserts);
-        count++;
-      }
-    }
-    toast.success(`Se importaron planillas de ${count} empleados`);
-    queryClient.invalidateQueries({ queryKey: ["asignaciones_turno_all"] });
-  };
-
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [importarAbierto, setImportarAbierto] = useState(false);
 
   const handleImportBiometrico = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -568,10 +539,9 @@ function PlanillasTab({ canEdit }: { canEdit: boolean }) {
         <h3 className="text-sm font-medium">Planillas de Horario</h3>
         {canEdit && (
           <div className="flex gap-2">
-            <label className="inline-flex items-center gap-1 text-xs text-primary hover:underline cursor-pointer">
-              <Upload className="h-3 w-3" />Importar Horarios XLSX
-              <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImportXLSX} />
-            </label>
+            <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline" onClick={() => setImportarAbierto(true)}>
+              <Upload className="h-3 w-3" />Importar horarios
+            </button>
             <label className="inline-flex items-center gap-1 text-xs text-primary hover:underline cursor-pointer">
               <FileSpreadsheet className="h-3 w-3" />Importar Lector Biométrico
               <input type="file" accept=".xlsx,.xls" className="hidden" onChange={handleImportBiometrico} />
@@ -579,6 +549,8 @@ function PlanillasTab({ canEdit }: { canEdit: boolean }) {
           </div>
         )}
       </div>
+
+      <ImportarHorariosDialog open={importarAbierto} onOpenChange={setImportarAbierto} />
 
       <Dialog open={editDialog.open} onOpenChange={(o) => setEditDialog({ open: o })}>
         <DialogContent className="max-w-md">
