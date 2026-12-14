@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import DemoAccessDialog from "@/components/DemoAccessDialog";
 import { supabase } from "@/integrations/supabase/client";
+import { DIAS_PRUEBA } from "../../supabase/functions/_shared/alta-empresa-rules";
 import logo from "@/assets/logo_total_rh.png";
 import shotDashboard from "@/assets/landing/dashboard.jpg";
 import shotMuro from "@/assets/landing/muro.jpg";
@@ -210,7 +211,12 @@ export default function Landing() {
                 <Link to="/muro">Volver al sistema</Link>
               </Button>
             )}
-            <Button size="sm" onClick={() => setDemoOpen(true)}>Acceder a la demo</Button>
+            {!logged && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/login">Ingresar</Link>
+              </Button>
+            )}
+            <Button size="sm" asChild><Link to="/crear-empresa">Probá gratis</Link></Button>
           </div>
         </div>
       </header>
@@ -232,15 +238,13 @@ export default function Landing() {
                 y una app para que tu equipo se comunique: muro, chat, encuestas, eventos y tareas. Multiempresa y multisucursal.
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
-                <Button size="lg" className="gap-2" onClick={() => setDemoOpen(true)}>
-                  Probar la demo <ArrowRight className="h-4 w-4" />
+                <Button size="lg" className="gap-2" asChild>
+                  <Link to="/crear-empresa">Probá gratis {DIAS_PRUEBA} días <ArrowRight className="h-4 w-4" /></Link>
                 </Button>
-                <Button size="lg" variant="outline" asChild>
-                  <a href="#funciones">Ver funcionalidades</a>
-                </Button>
+                <Button size="lg" variant="outline" onClick={() => setDemoOpen(true)}>Probar la demo</Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Te enviamos por email un código de acceso para recorrer el sistema con datos de ejemplo.
+                Creá la cuenta de tu empresa, sin tarjeta. O pedí un código para recorrer la demo con datos de ejemplo.
               </p>
             </div>
             <Shot src={shotDashboard} alt="Dashboard de TotalRH con indicadores de personal" />
@@ -410,13 +414,16 @@ export default function Landing() {
         <section className="border-t bg-gradient-to-br from-primary/10 via-background to-accent/10">
           <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-5">
             <KeyRound className="h-8 w-8 text-primary mx-auto" />
-            <h2 className="text-2xl sm:text-3xl font-semibold">Probá TotalRH con datos de ejemplo</h2>
+            <h2 className="text-2xl sm:text-3xl font-semibold">Empezá hoy con tu empresa</h2>
             <p className="text-muted-foreground">
-              Dejanos tu email y te enviamos un código para recorrer el sistema completo, con todos los módulos activos.
+              {DIAS_PRUEBA} días gratis con todos los módulos activos. Si preferís mirar primero, recorré la demo con datos de ejemplo.
             </p>
-            <Button size="lg" className="gap-2" onClick={() => setDemoOpen(true)}>
-              Acceder a la demo <ArrowRight className="h-4 w-4" />
-            </Button>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Button size="lg" className="gap-2" asChild>
+                <Link to="/crear-empresa">Crear mi empresa <ArrowRight className="h-4 w-4" /></Link>
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => setDemoOpen(true)}>Acceder a la demo</Button>
+            </div>
           </div>
         </section>
       </main>
@@ -425,6 +432,10 @@ export default function Landing() {
         <div className="mx-auto max-w-6xl px-4 py-6 flex flex-col sm:flex-row items-center justify-center gap-2 text-xs text-muted-foreground text-center">
           <img src={logo} alt="TotalRH" className="h-5 w-5 opacity-60" />
           <span>TotalRH — Gestión de Personal · Sky Studio 2026 todos los derechos reservados</span>
+          <span className="flex gap-3">
+            <Link to="/terminos" className="hover:text-foreground">Términos</Link>
+            <Link to="/privacidad" className="hover:text-foreground">Privacidad</Link>
+          </span>
         </div>
       </footer>
     </div>

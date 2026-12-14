@@ -143,6 +143,14 @@ El cobro (Mercado Pago, tramos por empleados) es de la etapa 3. Hasta entonces, 
 
 **Avance (2026-12-11).** Tandas 1 y 2 listas para aplicar. La tanda 1 suma que una organización bloqueada igual pueda escribirle a soporte (sólo su propia conversación), para pedir contratar desde la pantalla de bloqueo. Vuelta atrás: `docs/multiempresa/vuelta_atras_e2_t1.sql`, ensayada. Pendiente: el email a soporte (`send-email`) no sale desde una organización bloqueada; el aviso en la campanita de soporte sí.
 
+**Avance (2026-12-14).** Tandas 1 y 2 aplicadas y publicadas en la Demo. Tanda 3 lista para aplicar, con vuelta atrás ensayada (`docs/multiempresa/vuelta_atras_e2_t3.sql`). Diferencias con la sección 4:
+- La contraseña se elige junto con el código, no en el primer formulario: así no se guarda en ningún lado y, si en el celular se recarga la página al ir a leer el email, no se pierde el alta.
+- Si el email ya tiene cuenta, la pantalla responde igual y el aviso va por email.
+- `/login` deja de pedir el código de la demo: las empresas registradas y sus empleados tienen que poder entrar.
+- `/terminos` y `/privacidad` son un borrador. Faltan razón social, CUIT y domicilio del responsable (`RESPONSABLE` en `src/pages/Legales.tsx`) y la revisión de un abogado.
+
+Pendientes que salieron de esta tanda: recuperar la contraseña de un administrador sin ayuda de soporte, y mostrar el nombre de quien dio el alta mientras no tenga legajo (hoy se ve la primera parte del email).
+
 Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. Solo reciben arreglos puntuales que no dependen de ella, como la plantilla de horarios.
 
 ## 9. Cosas a definir más adelante (no bloquean)

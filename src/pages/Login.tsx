@@ -7,6 +7,7 @@ import { pareceDni, soloDigitos } from "../../supabase/functions/_shared/registr
 import { MarcaLockup } from "@/components/Marca";
 import { CLIENTE } from "@/marca";
 import { Button } from "@/components/ui/button";
+import { ES_DEMO } from "@/lib/modo";
 
 async function getTargetPathForUser(userId: string) {
   const { data } = await supabase
@@ -170,6 +171,11 @@ export default function Login() {
           <p className="text-muted-foreground">¿Sos empleado y todavía no tenés cuenta?</p>
           <Button asChild variant="outline" className="w-full"><Link to="/registro">Crear mi cuenta</Link></Button>
           <p className="text-xs text-muted-foreground">¿Olvidaste tu contraseña? Pedile a RRHH que la blanquee.</p>
+          {ES_DEMO && (
+            <p className="text-xs text-muted-foreground">
+              ¿Tu empresa todavía no usa TotalRH? <Link to="/crear-empresa" className="text-primary hover:underline">Probalo gratis</Link>
+            </p>
+          )}
           <Link to="/instalar" className="inline-block text-xs text-primary hover:underline">Cómo instalar la app en el celular</Link>
         </div>
       </div>

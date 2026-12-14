@@ -13,13 +13,14 @@ import EmployeeGuard from "@/components/EmployeeGuard";
 import AdminRoute from "@/components/AdminRoute";
 import RoleRoute from "@/components/RoleRoute";
 import AutogestionGuard from "@/components/AutogestionGuard";
-import DemoGate from "@/components/DemoGate";
 import AbrirDesdeAviso from "@/components/AbrirDesdeAviso";
 import { ES_DEMO } from "@/lib/modo";
 
 // Cada pantalla se descarga recién cuando se abre
 const Landing = lazy(() => import("@/pages/Landing"));
 const Login = lazy(() => import("@/pages/Login"));
+const CrearEmpresa = lazy(() => import("@/pages/CrearEmpresa"));
+const Legales = lazy(() => import("@/pages/Legales"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Muro = lazy(() => import("@/pages/Muro"));
 const Mensajes = lazy(() => import("@/pages/Mensajes"));
@@ -84,9 +85,15 @@ const App = () => (
         <Suspense fallback={<Cargando />}>
           <Routes>
             <Route path="/" element={ES_DEMO ? <Landing /> : <Navigate to="/login" replace />} />
-            <Route element={<DemoGate />}>
-              <Route path="/login" element={<Login />} />
-            </Route>
+            {/* Abierto también en la demo: entran las empresas registradas y sus empleados, no sólo quien pidió la demo */}
+            <Route path="/login" element={<Login />} />
+            {ES_DEMO && (
+              <>
+                <Route path="/crear-empresa" element={<CrearEmpresa />} />
+                <Route path="/terminos" element={<Legales doc="terminos" />} />
+                <Route path="/privacidad" element={<Legales doc="privacidad" />} />
+              </>
+            )}
             {/* Públicas: alta del empleado con el código de la empresa y guía para instalar la app */}
             <Route path="/registro" element={<RegistroEmpleado />} />
             <Route path="/instalar" element={<Instalar />} />
