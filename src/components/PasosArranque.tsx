@@ -38,7 +38,7 @@ export default function PasosArranque() {
   const { data: org } = useEstadoOrganizacion();
   const [oculto, setOculto] = useState(false);
   const llave = `pasos-arranque-oculto:${org?.id}`;
-  const visible = (rol === "admin" || rol === "rrhh") && org?.estado === "prueba" && org.habilitada && !oculto && !localStorage.getItem(llave);
+  const visible = (rol === "admin" || rol === "rrhh") && org?.estado === "prueba" && !org.demo && org.habilitada && !oculto && !localStorage.getItem(llave);
   const { data } = useQuery({ queryKey: ["pasos-arranque", org?.id], enabled: !!visible, queryFn: leerDatos });
   if (!visible || !data) return null;
 

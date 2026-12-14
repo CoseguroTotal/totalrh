@@ -100,7 +100,11 @@ export default function DemoAccessDialog({ open, onOpenChange }: Props) {
     try {
       const r = await verifyDemoCode(form.email.trim().toLowerCase(), codigo.trim());
       onOpenChange(false);
-      navigate("/login", { state: { demoAviso: r.credencialesEnviadas ? `Te enviamos tus usuarios personales a ${form.email}.` : null } });
+      navigate("/login", { state: {
+        demoAviso: r.credencialesEnviadas
+          ? `Tu demo está lista. Te enviamos los usuarios para entrar a ${form.email}.`
+          : "Tu demo está lista, pero no pudimos enviarte el email con los usuarios. Pedí otro código en unos minutos.",
+      } });
     } catch (err) {
       onErr(err, "Código inválido");
     } finally {
@@ -203,7 +207,7 @@ export default function DemoAccessDialog({ open, onOpenChange }: Props) {
           <form onSubmit={handleVerify} className="space-y-3">
             <div className="rounded-md bg-primary/10 px-3 py-2 text-[12px] text-foreground/80 leading-snug">
               El email puede demorar hasta 1 minuto. Si no lo ves, revisá la carpeta de <strong>spam o correo no deseado</strong>.
-              Al validarlo te enviamos un segundo email con tus usuarios personales para cada perfil.
+              Al validarlo armamos tu empresa de ejemplo y te enviamos un segundo email con un usuario para cada perfil.
             </div>
             <div>
               <Label htmlFor="demo-codigo">Código de acceso</Label>

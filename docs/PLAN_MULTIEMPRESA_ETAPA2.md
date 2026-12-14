@@ -160,6 +160,19 @@ Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. 
 - La importación de horarios no usa funciones nuevas en la base, así se puede llevar a Coseguro y Rupont sin migración.
 - Los primeros pasos se ven sólo con la empresa en período de prueba, y sólo para administración y RRHH.
 
+**Avance (2026-12-14, tanda 5).** Lista para aplicar. Migración `20261214210000_demo_por_interesado.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t5.sql`, ambas ensayadas en una base local con todas las migraciones. Decisiones:
+
+- `preparar_demo(lead, días)` crea la organización del interesado o le renueva el plazo. La creación y el vínculo con el interesado van en una sola transacción, así un doble clic no genera dos.
+- `sembrar_datos_ejemplo` corre después de crear las cuentas, porque el Muro, las tareas y cinco de los doce legajos son de esas personas. El legajo 0001 lleva el nombre del interesado.
+- El interesado se vincula con `demo_leads.org_demo` y no con `organizacion_id`: `borrar_organizacion` vacía toda tabla que tenga esa columna, y el contacto tiene que quedar.
+- Al volver a pedir la demo antes de que se borre, se conserva lo cargado y cambian las contraseñas.
+- Si soporte ya pasó la demo a cliente (`estado` distinto de `prueba`), pedir otro código no toca esa organización ni sus cuentas.
+- La franja y la pantalla de vencimiento de una demo invitan a crear la empresa propia. No se ven los primeros pasos ni los días de prueba gratis.
+
+Orden para aplicar: migración, después `demo-verify-code` y `demo-cleanup`, después publicar. La versión anterior de las funciones sigue andando con la migración aplicada.
+
+El botón para cargar o borrar datos de ejemplo en una empresa recién registrada queda para más adelante.
+
 ## 9. Cosas a definir más adelante (no bloquean)
 
 - **Límite de empleados durante la prueba.** Por ahora, sin límite.

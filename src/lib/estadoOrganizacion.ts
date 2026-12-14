@@ -10,31 +10,35 @@ export interface EstadoOrganizacion {
   dias_restantes: number | null;
   habilitada: boolean;
   soporte: boolean;
+  /** Demo de un interesado, con datos de ejemplo: se borra al vencer. */
+  demo?: boolean;
 }
 
-export type MotivoBloqueo = "prueba_vencida" | "suspendida" | "baja";
+export type MotivoBloqueo = "prueba_vencida" | "demo_vencida" | "suspendida" | "baja";
 
 export type VistaEstado =
   | { tipo: "normal" }
   | { tipo: "prueba"; dias: number; urgente: boolean }
+  | { tipo: "demo"; dias: number }
   | { tipo: "bloqueada"; motivo: MotivoBloqueo; nombre: string }
   | { tipo: "soporte_en_bloqueada"; motivo: MotivoBloqueo; nombre: string };
 
 /** A partir de cuántos días restantes la franja se pone en ámbar y ofrece contratar. */
 export const DIAS_AVISO_URGENTE = 7;
 
-const motivoDe = (estado: string): MotivoBloqueo =>
-  estado === "suspendida" ? "suspendida" : estado === "baja" ? "baja" : "prueba_vencida";
+const motivoDe = (e: EstadoOrganizacion): MotivoBloqueo =>
+  e.estado === "suspendida" ? "suspendida" : e.estado === "baja" ? "baja" : e.demo ? "demo_vencida" : "prueba_vencida";
 
 export function vistaEstado(e: EstadoOrganizacion | null | undefined): VistaEstado {
   // Sin dato (todavía no aplicada la función, o error de red): no se bloquea nada desde la pantalla
   if (!e) return { tipo: "normal" };
   if (!e.habilitada) {
     return e.soporte
-      ? { tipo: "soporte_en_bloqueada", motivo: motivoDe(e.estado), nombre: e.nombre }
-      : { tipo: "bloqueada", motivo: motivoDe(e.estado), nombre: e.nombre };
+      ? { tipo: "soporte_en_bloqueada", motivo: motivoDe(e), nombre: e.nombre }
+      : { tipo: "bloqueada", motivo: motivoDe(e), nombre: e.nombre };
   }
   if (e.estado === "prueba" && e.dias_restantes !== null && e.dias_restantes !== undefined) {
+    if (e.demo) return { tipo: "demo", dias: e.dias_restantes };
     return { tipo: "prueba", dias: e.dias_restantes, urgente: e.dias_restantes <= DIAS_AVISO_URGENTE };
   }
   return { tipo: "normal" };
@@ -49,7 +53,18 @@ export function textoDiasPrueba(dias: number) {
   return `Te quedan ${dias} días de prueba gratis`;
 }
 
+export function textoDiasDemo(dias: number) {
+  const cuando = dias <= 0 ? "hoy" : dias === 1 ? "en 1 día" : `en ${dias} días`;
+  return `Demo con datos de ejemplo · se borra ${cuando}`;
+}
+
 export function textosBloqueo(motivo: MotivoBloqueo, nombre: string, contrata: boolean) {
+  if (motivo === "demo_vencida") {
+    return {
+      titulo: "Terminó tu demo",
+      detalle: "Los datos de ejemplo se borran. Si te gustó, creá tu empresa y empezá con tus datos; o pedí otro código para seguir mirando.",
+    };
+  }
   const titulo = {
     prueba_vencida: "Terminó la prueba gratis",
     suspendida: `${nombre} está suspendida`,

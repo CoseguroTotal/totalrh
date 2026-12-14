@@ -10,7 +10,7 @@ import ConversacionSoporte from "@/components/ConversacionSoporte";
 import { useEstadoOrganizacion } from "@/hooks/useEstadoOrganizacion";
 import { useOrganizacion } from "@/hooks/useOrganizacion";
 import { useSesionSoporte } from "@/hooks/useSoporte";
-import { puedeContratar, textoDiasPrueba, textosBloqueo, vistaEstado, type MotivoBloqueo } from "@/lib/estadoOrganizacion";
+import { puedeContratar, textoDiasDemo, textoDiasPrueba, textosBloqueo, vistaEstado, type MotivoBloqueo } from "@/lib/estadoOrganizacion";
 
 /**
  * Si la organización elegida no está habilitada (prueba vencida, suspendida o de baja) muestra una
@@ -26,14 +26,15 @@ export default function OrganizacionGate() {
   return <Outlet />;
 }
 
-const ICONO: Record<MotivoBloqueo, typeof Clock> = { prueba_vencida: Clock, suspendida: PauseCircle, baja: ShieldAlert };
+const ICONO: Record<MotivoBloqueo, typeof Clock> = { prueba_vencida: Clock, demo_vencida: Clock, suspendida: PauseCircle, baja: ShieldAlert };
 
 function PantallaBloqueo({ motivo, nombre }: { motivo: MotivoBloqueo; nombre: string }) {
   const navigate = useNavigate();
   const org = useOrganizacion();
   const { userId } = useSesionSoporte();
   const [chat, setChat] = useState(false);
-  const contrata = puedeContratar(org.actual?.rol);
+  const demo = motivo === "demo_vencida";
+  const contrata = !demo && puedeContratar(org.actual?.rol);
   const { titulo, detalle } = textosBloqueo(motivo, nombre, contrata);
   const otras = org.lista.filter((o) => o.id !== org.actual?.id);
   const Icono = ICONO[motivo];
@@ -50,6 +51,13 @@ function PantallaBloqueo({ motivo, nombre }: { motivo: MotivoBloqueo; nombre: st
         </div>
         <h1 className="mt-4 text-xl font-bold">{titulo}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{detalle}</p>
+
+        {demo && (
+          <div className="mt-6 space-y-2">
+            <Button className="w-full" asChild><Link to="/crear-empresa"><Building2 className="mr-2 h-4 w-4" />Crear mi empresa gratis</Link></Button>
+            <Button variant="outline" className="w-full" asChild><Link to="/">Ir a la página de inicio</Link></Button>
+          </div>
+        )}
 
         {contrata && !chat && (
           <Button className="mt-6 w-full" onClick={() => setChat(true)}>
@@ -98,7 +106,15 @@ export function FranjaOrganizacion() {
   if (vista.tipo === "soporte_en_bloqueada") {
     return (
       <div className="flex items-center justify-center gap-2 bg-destructive px-3 py-1.5 text-center text-xs font-medium text-destructive-foreground">
-        <ShieldAlert className="h-3.5 w-3.5 shrink-0" />Entrás como soporte: {vista.nombre} está {vista.motivo === "prueba_vencida" ? "con la prueba vencida" : vista.motivo === "baja" ? "de baja" : "suspendida"} y sus usuarios no pueden entrar.
+        <ShieldAlert className="h-3.5 w-3.5 shrink-0" />Entrás como soporte: {vista.nombre} está {vista.motivo === "prueba_vencida" ? "con la prueba vencida" : vista.motivo === "demo_vencida" ? "con la demo vencida" : vista.motivo === "baja" ? "de baja" : "suspendida"} y sus usuarios no pueden entrar.
+      </div>
+    );
+  }
+  if (vista.tipo === "demo" && puedeContratar(org.actual?.rol)) {
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary/10 px-3 py-1.5 text-center text-xs font-medium text-primary">
+        <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 shrink-0" />{textoDiasDemo(vista.dias)}</span>
+        <Link to="/crear-empresa" className="rounded-full bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground hover:bg-primary/90">Crear mi empresa gratis</Link>
       </div>
     );
   }

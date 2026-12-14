@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useLocation, Link, useNavigate } from "react-router-dom";
 import { invocar } from "@/hooks/useRegistro";
 import { pareceDni, soloDigitos } from "../../supabase/functions/_shared/registro-rules";
 import { MarcaLockup } from "@/components/Marca";
@@ -43,6 +43,9 @@ export default function Login() {
       active = false;
     };
   }, [navigate]);
+
+  // Lo deja el acceso a la demo después de verificar el código
+  const demoAviso = (useLocation().state as { demoAviso?: string | null } | null)?.demoAviso;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,6 +125,10 @@ export default function Login() {
             <p className="text-sm text-muted-foreground mt-1">Iniciá sesión para continuar</p>
           </div>
         </div>
+
+        {demoAviso && (
+          <p role="status" className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-foreground">{demoAviso}</p>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

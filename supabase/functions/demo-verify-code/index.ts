@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient, bloquear, checkBloqueo, corsHeaders, evaluarIp, getConfig, getIp, json, logIntento, sha256, soloEnDemo } from "../_shared/demo-security.ts";
 import { codigoVencido, debeBloquear } from "../_shared/demo-rules.ts";
-import { enviarCredenciales, provisionarCuentas } from "../_shared/demo-accounts.ts";
+import { DemoYaEsCliente, enviarCredenciales, provisionarCuentas } from "../_shared/demo-accounts.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -52,7 +52,7 @@ serve(async (req) => {
 
     await admin.from("demo_codigos").update({ consumido: true, consumido_at: new Date().toISOString() }).eq("id", registro.id);
 
-    const { creds, expira } = await provisionarCuentas(admin, lead.id, lead.nombre, cfg.demo_acceso_dias);
+    const { creds, expira } = await provisionarCuentas(admin, lead.id, cfg.demo_acceso_dias);
     let emailEstado = "credenciales enviadas";
     try {
       await enviarCredenciales(cfg.email_remitente, email, lead.nombre, creds, expira);
@@ -69,7 +69,8 @@ serve(async (req) => {
 
     return json({ success: true, expiresAt: new Date(expira).getTime(), credencialesEnviadas: emailEstado === "credenciales enviadas" });
   } catch (error) {
+    if (error instanceof DemoYaEsCliente) return json({ error: "Tu empresa ya usa TotalRH. Ingresá con tu usuario de siempre." }, 409);
     console.error("demo-verify-code error:", error);
-    return json({ error: error instanceof Error ? error.message : "Error desconocido" }, 500);
+    return json({ error: "No pudimos preparar tu demo. Pedí un código nuevo y probá otra vez." }, 500);
   }
 });
