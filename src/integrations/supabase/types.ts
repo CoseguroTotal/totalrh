@@ -666,6 +666,7 @@ export type Database = {
           expira_at: string
           id: string
           lead_id: string
+          organizacion_id: string
           rol: string
           user_id: string
         }
@@ -677,6 +678,7 @@ export type Database = {
           expira_at: string
           id?: string
           lead_id: string
+          organizacion_id?: string
           rol: string
           user_id: string
         }
@@ -687,6 +689,7 @@ export type Database = {
           expira_at?: string
           id?: string
           lead_id?: string
+          organizacion_id?: string
           rol?: string
           user_id?: string
         }
@@ -696,6 +699,13 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "demo_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_cuentas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
             referencedColumns: ["id"]
           },
         ]
@@ -736,6 +746,7 @@ export type Database = {
           empresa: string | null
           id: string
           nombre: string
+          org_demo: string | null
           telefono: string | null
           ultimo_acceso: string | null
           ultimo_email_at: string | null
@@ -753,6 +764,7 @@ export type Database = {
           empresa?: string | null
           id?: string
           nombre: string
+          org_demo?: string | null
           telefono?: string | null
           ultimo_acceso?: string | null
           ultimo_email_at?: string | null
@@ -769,6 +781,7 @@ export type Database = {
           empresa?: string | null
           id?: string
           nombre?: string
+          org_demo?: string | null
           telefono?: string | null
           ultimo_acceso?: string | null
           ultimo_email_at?: string | null
@@ -778,7 +791,15 @@ export type Database = {
           updated_at?: string
           verificado?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "demo_leads_org_demo_fkey"
+            columns: ["org_demo"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       documentos_legajo: {
         Row: {
@@ -3371,6 +3392,13 @@ export type Database = {
     }
     Functions: {
       actualizar_mis_datos: { Args: { _datos: Json }; Returns: undefined }
+      archivos_organizacion: {
+        Args: { _org: string }
+        Returns: {
+          archivo: string
+          bucket: string
+        }[]
+      }
       borrar_organizacion: { Args: { _org: string }; Returns: number }
       cambiar_organizacion: {
         Args: { _organizacion_id: string }
@@ -3515,6 +3543,7 @@ export type Database = {
       mi_organizacion_estado: {
         Args: Record<PropertyKey, never>
         Returns: {
+          demo: boolean
           dias_restantes: number
           estado: string
           habilitada: boolean
@@ -3607,6 +3636,14 @@ export type Database = {
       org_seleccionada_de: { Args: { _user_id: string }; Returns: string }
       org_transicion_demo: { Args: Record<PropertyKey, never>; Returns: string }
       org_vigente: { Args: Record<PropertyKey, never>; Returns: string }
+      preparar_demo: {
+        Args: { _dias: number; _lead: string }
+        Returns: {
+          expira: string
+          organizacion_id: string
+        }[]
+      }
+      sembrar_datos_ejemplo: { Args: { _org: string }; Returns: boolean }
       solicitudes_destinatarios_gestion:
         | { Args: { _excluir: string[] }; Returns: string[] }
         | { Args: { _excluir: string[]; _org: string }; Returns: string[] }
