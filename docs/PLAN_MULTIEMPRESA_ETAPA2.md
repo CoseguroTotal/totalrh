@@ -169,7 +169,7 @@ Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. 
 - Si soporte ya pasó la demo a cliente (`estado` distinto de `prueba`), pedir otro código no toca esa organización ni sus cuentas.
 - La franja y la pantalla de vencimiento de una demo invitan a crear la empresa propia. No se ven los primeros pasos ni los días de prueba gratis.
 
-**Avance (2026-12-15, tanda 6).** Lista para aplicar. Panel `/soporte/organizaciones`, con un enlace desde la bandeja de Consultas. Migración `20261215120000_panel_soporte.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t6.sql`, ambas ensayadas en la base local. Decisiones:
+**Avance (2026-12-15, tanda 6).** Aplicada y publicada en la Demo, con un ensayo de cada acción en la base real (deshecho). En la base de la Demo no hay ninguna cuenta con el email de soporte, así que nadie puede abrir el panel todavía: hay que crearla, y la contraseña la elige el dueño. Panel `/soporte/organizaciones`, con un enlace desde la bandeja de Consultas. Migración `20261215120000_panel_soporte.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t6.sql`, ambas ensayadas en la base local. Decisiones:
 
 - Tres funciones nuevas, sólo para soporte: `soporte_organizaciones()`, `soporte_cambiar_organizacion(org, acción, días, motivo)` y `soporte_altas_recientes(días)`. La base controla quién llama y cada pase de estado; la pantalla sólo muestra los botones posibles.
 - **Extender** suma días al vencimiento (desde hoy, si ya venció). **Activar** la deja contratada, sin vencimiento. **Suspender** pide motivo. **Reactivar** vuelve a la prueba si le quedan días (o si es una demo); si no, queda contratada.
