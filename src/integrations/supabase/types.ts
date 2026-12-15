@@ -3647,8 +3647,51 @@ export type Database = {
       solicitudes_destinatarios_gestion:
         | { Args: { _excluir: string[] }; Returns: string[] }
         | { Args: { _excluir: string[]; _org: string }; Returns: string[] }
+      soporte_altas_recientes: {
+        Args: { _dias?: number }
+        Returns: {
+          codigo_vence: string
+          creada: string
+          cuit: string
+          email: string
+          empresa: string
+          id: string
+          nombre: string
+          organizacion_id: string
+          pedida: string
+          telefono: string
+        }[]
+      }
+      soporte_cambiar_organizacion: {
+        Args: {
+          _accion: string
+          _dias?: number
+          _motivo?: string
+          _org: string
+        }
+        Returns: string
+      }
       soporte_email: { Args: Record<PropertyKey, never>; Returns: string }
       soporte_org_de: { Args: { _usuario_id: string }; Returns: string }
+      soporte_organizaciones: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contacto_email: string
+          contacto_nombre: string
+          creada: string
+          cuit: string
+          empleados: number
+          estado: string
+          habilitada: boolean
+          id: string
+          nombre: string
+          origen: string
+          prueba_hasta: string
+          suspendida_motivo: string
+          ultimo_ingreso: string
+          usuarios: number
+        }[]
+      }
       soporte_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       storage_carpeta: { Args: { _name: string }; Returns: string }
       storage_org: { Args: { _name: string }; Returns: string }
