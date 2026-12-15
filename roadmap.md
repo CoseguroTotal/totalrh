@@ -8,4 +8,4 @@
 
 - [x] Habilitar y probar el cambio de contraseña sin legajo.
 - [x] Crear la cuenta en Grupo Demo y enviar la clave provisoria por email.
-- [ ] Verificar permisos y retirar la herramienta temporal.
+- [x] Verificar permisos y retirar la herramienta temporal.
