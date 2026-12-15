@@ -30,7 +30,7 @@ import { rutaOrg } from "@/lib/rutaOrg";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import ZonaProtegida from "@/components/ZonaProtegida";
-import { mensajeErrorPassword, problemaPassword } from "../../supabase/functions/_shared/registro-rules";
+import CambiarClave from "@/components/CambiarClave";
 
 const estadoBadge: Record<string, string> = {
   pendiente: "bg-warning/15 text-warning",
@@ -70,8 +70,6 @@ export default function Autogestion() {
   const [vacForm, setVacForm] = useState({ fecha_desde: "", fecha_hasta: "", observaciones: "" });
   const [descargoForm, setDescargoForm] = useState<{ sancionId: string; texto: string } | null>(null);
   const descargoFileRef = useRef<HTMLInputElement>(null);
-  const [passwordForm, setPasswordForm] = useState({ current: "", new: "", confirm: "" });
-  const [passwordLoading, setPasswordLoading] = useState(false);
   const { data: misRecibos = [] } = useLiquidacionesEmpleado(emp?.id);
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") || "datos";
@@ -84,12 +82,15 @@ export default function Autogestion() {
 
   if (!emp) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
+      <div className="space-y-6 max-w-md animate-fade-in">
+        <div className="text-center py-6">
         <User className="h-10 w-10 text-muted-foreground mb-4" />
         <h1 className="text-xl font-semibold">Portal de Autogestión</h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-md">
           Tu email no está asociado a un legajo de empleado. Contactá a RRHH para vincular tu cuenta.
         </p>
+        </div>
+        <CambiarClave />
       </div>
     );
   }
@@ -536,37 +537,7 @@ export default function Autogestion() {
 
 
         <TabsContent value="password">
-          <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm space-y-4 max-w-md">
-            <h3 className="text-sm font-medium flex items-center gap-2"><Lock className="h-4 w-4" />Cambiar Contraseña</h3>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (passwordForm.new !== passwordForm.confirm) { toast.error("Las contraseñas no coinciden"); return; }
-                const debil = problemaPassword(passwordForm.new);
-                if (debil) { toast.error(debil); return; }
-                setPasswordLoading(true);
-                const { error } = await supabase.auth.updateUser({ password: passwordForm.new });
-                setPasswordLoading(false);
-                if (error) { toast.error(mensajeErrorPassword(error)); return; }
-                toast.success("Contraseña actualizada");
-                setPasswordForm({ current: "", new: "", confirm: "" });
-              }}
-              className="space-y-3"
-            >
-              <div>
-                <Label className="text-xs">Nueva Contraseña</Label>
-                <Input type="password" minLength={8} required value={passwordForm.new} onChange={(e) => setPasswordForm({ ...passwordForm, new: e.target.value })} />
-              </div>
-              <div>
-                <Label className="text-xs">Confirmar Contraseña</Label>
-                <Input type="password" minLength={8} required value={passwordForm.confirm} onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} />
-              </div>
-              <Button type="submit" disabled={passwordLoading} size="sm">
-                {passwordLoading && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-                Cambiar Contraseña
-              </Button>
-            </form>
-          </div>
+          <CambiarClave />
         </TabsContent>
       </Tabs>
     </ZonaProtegida>

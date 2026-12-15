@@ -1,3 +1,4 @@
 - Demo access security rules live in supabase/functions/_shared/demo-rules.ts (pure, unit-tested from src/test); per-lead demo accounts are provisioned in _shared/demo-accounts.ts — why: one source shared by all demo edge functions and testable without Deno.
 - Only the attendance edge function (service role) records biometric/geo/QR clock-ins; authenticated inserts into fichadas are forced to metodo manual/importada by trigger — why: the terminal account must not bypass face recognition.
 - Shared organization reads use explicit current-organization predicates; wall image reads additionally require the caller's membership — why: shared resources must remain available to coworkers without permitting cross-organization access.
+- Autogestión reuses CambiarClave for accounts with and without an employee dossier; signed-in changes send current_password — why: account security must not depend on employee linkage.
