@@ -49,6 +49,7 @@ const Instalar = lazy(() => import("@/pages/Instalar"));
 const AltasPendientes = lazy(() => import("@/pages/AltasPendientes"));
 const Ayuda = lazy(() => import("@/pages/Ayuda"));
 const Soporte = lazy(() => import("@/pages/Soporte"));
+const SoporteOrganizaciones = lazy(() => import("@/pages/SoporteOrganizaciones"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -117,6 +118,7 @@ const App = () => (
                     <Route path="/autogestion" element={<Autogestion />} />
                     <Route path="/ayuda" element={<Ayuda />} />
                     <Route path="/soporte" element={<Soporte />} />
+                    <Route path="/soporte/organizaciones" element={<SoporteOrganizaciones />} />
                   </Route>
                   <Route element={<EmployeeGuard />}>
                     <Route path="/app" element={<Dashboard />} />

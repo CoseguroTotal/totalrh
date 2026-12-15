@@ -169,6 +169,14 @@ Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. 
 - Si soporte ya pasó la demo a cliente (`estado` distinto de `prueba`), pedir otro código no toca esa organización ni sus cuentas.
 - La franja y la pantalla de vencimiento de una demo invitan a crear la empresa propia. No se ven los primeros pasos ni los días de prueba gratis.
 
+**Avance (2026-12-15, tanda 6).** Lista para aplicar. Panel `/soporte/organizaciones`, con un enlace desde la bandeja de Consultas. Migración `20261215120000_panel_soporte.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t6.sql`, ambas ensayadas en la base local. Decisiones:
+
+- Tres funciones nuevas, sólo para soporte: `soporte_organizaciones()`, `soporte_cambiar_organizacion(org, acción, días, motivo)` y `soporte_altas_recientes(días)`. La base controla quién llama y cada pase de estado; la pantalla sólo muestra los botones posibles.
+- **Extender** suma días al vencimiento (desde hoy, si ya venció). **Activar** la deja contratada, sin vencimiento. **Suspender** pide motivo. **Reactivar** vuelve a la prueba si le quedan días (o si es una demo); si no, queda contratada.
+- **Borrar** va por `demo-admin`, porque los archivos se borran con la API de Storage. Pide escribir el nombre y tildar que no se puede deshacer, y la función lo vuelve a controlar. Una contratada se suspende antes de borrarla. Grupo Demo no se cambia ni se borra desde el panel.
+- **Cambio respecto de la sección 6: una demo no se pasa a cliente.** Sus cuentas tienen emails inventados y sus datos son de ejemplo. El interesado crea su empresa desde "Probá gratis" (la pantalla de demo vencida ya lo invita) y soporte activa esa empresa; la demo se borra sola al vencer.
+- El borrado de archivos pasó a `_shared/organizacion-borrar.ts`, compartido por `demo-cleanup` y `demo-admin`. Hay que desplegar las dos.
+
 Orden para aplicar: migración, después `demo-verify-code` y `demo-cleanup`, después publicar. La versión anterior de las funciones sigue andando con la migración aplicada.
 
 El botón para cargar o borrar datos de ejemplo en una empresa recién registrada queda para más adelante.

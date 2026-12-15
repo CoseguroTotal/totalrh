@@ -57,3 +57,28 @@ export function elegirCuentaDni(intentos: IntentoDni[]): ResultadoDni {
 export function alcanceBorrado(orgsDelUsuario: string[], org: string): "cuenta" | "membresia" {
   return orgsDelUsuario.some((o) => o !== org) ? "membresia" : "cuenta";
 }
+
+export type MotivoNoBorrar = "grupo_demo" | "activa" | "confirmacion";
+
+/** Mensajes para soporte cuando el panel no deja borrar una organización. */
+export const TEXTO_NO_BORRAR: Record<MotivoNoBorrar, string> = {
+  grupo_demo: "Grupo Demo no se borra: es la instalación de la demo.",
+  activa: "Una organización contratada no se borra de una: primero suspendela.",
+  confirmacion: "El nombre escrito no coincide con el de la organización.",
+};
+
+const comparable = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * Borrar una organización es irreversible: soporte tiene que escribir su nombre, y una contratada
+ * (estado activa) se suspende antes. Grupo Demo nunca se borra.
+ */
+export function puedeBorrarOrganizacion(
+  org: { id: string; nombre: string; estado: string },
+  confirmacion: string,
+): { ok: true } | { ok: false; motivo: MotivoNoBorrar } {
+  if (org.id === ORG_DEMO) return { ok: false, motivo: "grupo_demo" };
+  if (org.estado === "activa") return { ok: false, motivo: "activa" };
+  if (!confirmacion.trim() || comparable(confirmacion) !== comparable(org.nombre)) return { ok: false, motivo: "confirmacion" };
+  return { ok: true };
+}

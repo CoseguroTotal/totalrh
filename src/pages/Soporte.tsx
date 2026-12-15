@@ -1,5 +1,5 @@
-import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, Inbox, LifeBuoy, Loader2 } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Building2, Inbox, LifeBuoy, Loader2 } from "lucide-react";
 import ConversacionSoporte from "@/components/ConversacionSoporte";
 import { useConversacionesSoporte, useSesionSoporte } from "@/hooks/useSoporte";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,9 @@ export default function Soporte() {
         <div className="flex items-center gap-2 border-b px-4 py-3">
           <LifeBuoy className="h-5 w-5 text-primary" />
           <h1 className="font-semibold">Soporte</h1>
+          <Link to="/soporte/organizaciones" className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10">
+            <Building2 className="h-3.5 w-3.5" />Organizaciones
+          </Link>
         </div>
         {isLoading ? (
           <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin text-muted-foreground" />

@@ -1,26 +1,11 @@
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { borrarCuentaGrupoDemo } from "../_shared/demo-accounts.ts";
 import { adminClient, soloEnDemo } from "../_shared/demo-security.ts";
+import { borrarOrganizacionCompleta } from "../_shared/organizacion-borrar.ts";
 import { ORG_DEMO } from "../_shared/organizacion-rules.ts";
 
 /** Las demos que no lleguen a borrarse en este tiempo quedan para la corrida siguiente. */
 const TIEMPO_MAX_MS = 100_000;
-
-type Admin = ReturnType<typeof adminClient>;
-
-/** Los archivos se borran con la API de Storage; borrar_organizacion sólo quita sus filas. */
-async function borrarArchivos(admin: Admin, org: string) {
-  for (let vuelta = 0; vuelta < 40; vuelta++) {
-    const { data, error } = await admin.rpc("archivos_organizacion", { _org: org });
-    if (error) throw new Error(error.message);
-    const archivos = (data ?? []) as { bucket: string; archivo: string }[];
-    if (!archivos.length) return;
-    for (const bucket of new Set(archivos.map((a) => a.bucket))) {
-      const { error: err } = await admin.storage.from(bucket).remove(archivos.filter((a) => a.bucket === bucket).map((a) => a.archivo));
-      if (err) throw new Error(err.message);
-    }
-  }
-}
 
 Deno.serve(async (request) => {
   const authFailure = authenticateCronRequest(request);
@@ -42,9 +27,7 @@ Deno.serve(async (request) => {
   for (const { id } of demos ?? []) {
     if (Date.now() - inicio > TIEMPO_MAX_MS) break;
     try {
-      await borrarArchivos(admin, id);
-      const { error: err } = await admin.rpc("borrar_organizacion", { _org: id });
-      if (err) throw new Error(err.message);
+      await borrarOrganizacionCompleta(admin, id);
       organizaciones++;
     } catch (e) {
       errores++;
