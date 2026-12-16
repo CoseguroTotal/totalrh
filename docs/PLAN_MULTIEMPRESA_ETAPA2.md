@@ -177,7 +177,7 @@ Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. 
 - **Cambio respecto de la sección 6: una demo no se pasa a cliente.** Sus cuentas tienen emails inventados y sus datos son de ejemplo. El interesado crea su empresa desde "Probá gratis" (la pantalla de demo vencida ya lo invita) y soporte activa esa empresa; la demo se borra sola al vencer.
 - El borrado de archivos pasó a `_shared/organizacion-borrar.ts`, compartido por `demo-cleanup` y `demo-admin`. Hay que desplegar las dos.
 
-**Avance (2026-12-16, tanda 7).** Pruebas de punta a punta y optimización. Lista para aplicar.
+**Avance (2026-12-16, tanda 7).** Pruebas de punta a punta y optimización. Aplicada y publicada en la Demo; con la base ya optimizada se repitió la prueba de punta a punta (deshecha) y dio igual. **La etapa 2 queda completa en la Demo.**
 
 - **Pruebas en la base real (deshechas):** dos altas nuevas con `crear_organizacion` (174 ms), aislamiento entre ellas (B no ve, no cambia, no borra ni carga nada en A), vencimiento (A queda bloqueada pero puede escribir a soporte), soporte extiende A y suspende B, y borrado sin restos. Todo dio lo esperado.
 - **Base:** migración `20261216120000_optimizacion_base.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t7.sql`.
