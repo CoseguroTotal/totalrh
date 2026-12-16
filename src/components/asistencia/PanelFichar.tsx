@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, CheckCircle2, Clock, Loader2, MapPin, QrCode, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import QrScanner from "@/components/QrScanner";
 import { invocarFuncion } from "@/lib/sesion";
 import { useConfigGrupo } from "@/hooks/useConfigGrupo";
 import { cn } from "@/lib/utils";
 import { horaCorta } from "@/lib/asistencia";
+
+// El lector de QR (zxing) pesa ~400 kB: se descarga recién al abrir la cámara
+const QrScanner = lazy(() => import("@/components/QrScanner"));
 import {
   comoHabilitarUbicacion, obtenerUbicacion, permisoUbicacion, ubicacionVigente,
   UbicacionError, type PermisoUbicacion, type UbicacionActual,
@@ -179,7 +181,9 @@ export default function PanelFichar({ variante = "tab" }: { variante?: "hero" | 
 
       {scanning ? (
         <div className="space-y-3">
-          <QrScanner onScan={ficharQr} paused={!!enviando} />
+          <Suspense fallback={<div className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>}>
+            <QrScanner onScan={ficharQr} paused={!!enviando} />
+          </Suspense>
           {ubic && (
             <div className={cn("flex items-start justify-center gap-2 text-xs sm:text-sm",
               ubic.estado === "error" ? "text-destructive" : ubic.estado === "lista" ? "text-success" : "text-muted-foreground")}>

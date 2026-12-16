@@ -20,7 +20,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import SolicitudPermisoFormDialog from "@/components/SolicitudPermisoFormDialog";
-import { generarSolicitudPermisoPDF } from "@/components/SolicitudPermisoPDF";
 import InstallPWAPrompt from "@/components/InstallPWAPrompt";
 import MisDatosDialog from "@/components/MisDatosDialog";
 import PanelFichar from "@/components/asistencia/PanelFichar";
@@ -103,6 +102,8 @@ export default function Autogestion() {
         empresaData = { nombre: empFull.nombre, razonSocial: empFull.razon_social, cuit: empFull.cuit, domicilio: empFull.domicilio_fiscal, telefono: empFull.telefono, email: empFull.email, logoUrl: empFull.logo_url };
       }
     }
+    // jsPDF se descarga sólo al pedir el PDF
+    const { generarSolicitudPermisoPDF } = await import("@/components/SolicitudPermisoPDF");
     await generarSolicitudPermisoPDF({
       empleadoNombre: `${emp.apellido}, ${emp.nombre}`,
       areaTrabajo: emp.puesto,

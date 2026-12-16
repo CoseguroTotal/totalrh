@@ -112,6 +112,14 @@ export function esPasswordDebil(e: { code?: string; message?: string } | null | 
 export function mensajeErrorPassword(e: { code?: string; message?: string } | null | undefined) {
   if (!e) return null;
   if (esPasswordDebil(e)) return MENSAJE_PASSWORD_DEBIL;
+  // Cambio con la contraseña actual (Autogestión)
+  if (e.code === "current_password_mismatch" || /(invalid|incorrect|wrong).*current password|current password.*(invalid|incorrect|mismatch)/i.test(e.message ?? "")) {
+    return "La contraseña actual no es correcta.";
+  }
+  if (e.code === "current_password_required" || /current password required/i.test(e.message ?? "")) return "Escribí tu contraseña actual.";
+  if (e.code === "reauthentication_needed" || /reauthenticat/i.test(e.message ?? "")) {
+    return "Por seguridad, cerrá sesión y volvé a entrar antes de cambiar la contraseña.";
+  }
   if (/same.*password|different from the old/i.test(e.message ?? "")) return "La contraseña nueva tiene que ser distinta de la actual.";
   if (/at least|should be|characters/i.test(e.message ?? "")) return `La contraseña tiene que tener al menos ${PASSWORD_MINIMO} caracteres, con letras y números.`;
   return e.message ?? "No se pudo guardar la contraseña";

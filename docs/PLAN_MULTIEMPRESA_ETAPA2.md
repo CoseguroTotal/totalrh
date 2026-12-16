@@ -177,6 +177,18 @@ Coseguro y Rupont siguen sin recibir los cambios multiempresa hasta la etapa 4. 
 - **Cambio respecto de la sección 6: una demo no se pasa a cliente.** Sus cuentas tienen emails inventados y sus datos son de ejemplo. El interesado crea su empresa desde "Probá gratis" (la pantalla de demo vencida ya lo invita) y soporte activa esa empresa; la demo se borra sola al vencer.
 - El borrado de archivos pasó a `_shared/organizacion-borrar.ts`, compartido por `demo-cleanup` y `demo-admin`. Hay que desplegar las dos.
 
+**Avance (2026-12-16, tanda 7).** Pruebas de punta a punta y optimización. Lista para aplicar.
+
+- **Pruebas en la base real (deshechas):** dos altas nuevas con `crear_organizacion` (174 ms), aislamiento entre ellas (B no ve, no cambia, no borra ni carga nada en A), vencimiento (A queda bloqueada pero puede escribir a soporte), soporte extiende A y suspende B, y borrado sin restos. Todo dio lo esperado.
+- **Base:** migración `20261216120000_optimizacion_base.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e2_t7.sql`.
+  - 63 índices para claves foráneas que no tenían, y se quitan dos índices repetidos.
+  - 149 políticas calculan el usuario y su rol una vez por consulta, no una vez por fila. Las originales quedan en `multiempresa_respaldo.politicas_e2_t7`.
+  - Ensayo en la base real: 640 combinaciones de cuenta y tabla sin ninguna diferencia, y leer todas las tablas pasó de 34,6 a 2,0 segundos. En la base local: 864 combinaciones con escrituras, sin diferencias, y la vuelta atrás deja las políticas idénticas.
+  - `search_path` fijo en `es_soporte`, `nuevo_codigo_registro` y `soporte_email`.
+- **Navegador:** el lector de QR (zxing) y jsPDF se descargan recién al usarlos (Autogestión pasó de 491 kB a 38 kB). Las bibliotecas base van en archivos propios (`base-react`, `base-supabase`, `base-query`), que el navegador guarda entre publicaciones; el archivo principal bajó de 819 kB a 384 kB.
+- **Cambio de contraseña:** los errores de "contraseña actual" se muestran en castellano.
+- Sin cambios en seguridad: todas las tablas tienen RLS, las funciones `SECURITY DEFINER` tienen `search_path` fijo y no hay políticas de escritura abiertas. Quedan como detalles menores `pg_net` en el esquema `public` (no se puede mover) y `storage_org` ejecutable sin sesión (sólo devuelve un id de organización).
+
 Orden para aplicar: migración, después `demo-verify-code` y `demo-cleanup`, después publicar. La versión anterior de las funciones sigue andando con la migración aplicada.
 
 El botón para cargar o borrar datos de ejemplo en una empresa recién registrada queda para más adelante.

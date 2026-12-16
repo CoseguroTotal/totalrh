@@ -61,4 +61,19 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Las bibliotecas base casi no cambian entre publicaciones: en archivos aparte quedan
+        // guardadas en el navegador y una actualización sólo baja el código propio.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return "base-supabase";
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) return "base-react";
+          if (/[\\/]node_modules[\\/]@tanstack[\\/]/.test(id)) return "base-query";
+          return undefined;
+        },
+      },
+    },
+  },
 }));

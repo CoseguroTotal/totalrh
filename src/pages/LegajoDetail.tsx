@@ -37,7 +37,6 @@ import FamiliarFormDialog from "@/components/FamiliarFormDialog";
 import DatosMedicosForm from "@/components/DatosMedicosForm";
 import EstudioFormDialog from "@/components/EstudioFormDialog";
 import SancionFormDialog from "@/components/SancionFormDialog";
-import { generarSolicitudPermisoPDF } from "@/components/SolicitudPermisoPDF";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import ZonaProtegida from "@/components/ZonaProtegida";
 
@@ -243,6 +242,8 @@ export default function LegajoDetail() {
         empresaData = { nombre: empFull.nombre, razonSocial: empFull.razon_social, cuit: empFull.cuit, domicilio: empFull.domicilio_fiscal, telefono: empFull.telefono, email: empFull.email, logoUrl: empFull.logo_url };
       }
     }
+    // jsPDF se descarga sólo al pedir el PDF
+    const { generarSolicitudPermisoPDF } = await import("@/components/SolicitudPermisoPDF");
     await generarSolicitudPermisoPDF({
       empleadoNombre: `${emp!.apellido}, ${emp!.nombre}`,
       areaTrabajo: emp!.puesto,

@@ -87,3 +87,16 @@ describe("contraseñas rechazadas por el servidor", () => {
     expect(mensajeErrorPassword({ message: "New password should be different from the old password." })).toMatch(/distinta/);
   });
 });
+
+describe("errores al cambiar la contraseña con la actual", () => {
+  it("se muestran en castellano", () => {
+    expect(mensajeErrorPassword({ code: "current_password_mismatch", message: "Current password is incorrect" })).toBe("La contraseña actual no es correcta.");
+    expect(mensajeErrorPassword({ message: "Invalid current password" })).toBe("La contraseña actual no es correcta.");
+    expect(mensajeErrorPassword({ code: "current_password_required", message: "Current password required when setting new password." })).toBe("Escribí tu contraseña actual.");
+    expect(mensajeErrorPassword({ code: "reauthentication_needed", message: "Password update requires reauthentication" })).toMatch(/cerrá sesión/);
+  });
+  it("los demás mensajes siguen igual", () => {
+    expect(mensajeErrorPassword({ message: "New password should be different from the old password." })).toBe("La contraseña nueva tiene que ser distinta de la actual.");
+    expect(mensajeErrorPassword(null)).toBeNull();
+  });
+});
