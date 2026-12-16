@@ -16,7 +16,7 @@
 **Queda para después:**
 - **Etapa 2:** registro de empresas sin intervención, prueba gratis e importación desde Excel. Cada interesado que pide la demo pasa a tener su propia organización con datos de ejemplo, en vez de compartir "Grupo Demo".
 - **Etapa 3:** cobro con Mercado Pago, tramos por cantidad de empleados y panel de superadmin.
-- **Etapa 4:** pasar a Coseguro y Rupont, o dejarlos como instalación dedicada.
+- **Etapa 4:** pasar a Coseguro y Rupont, o dejarlos como instalación dedicada. **Decidido (16/12/2026): no hay etapa 4.** Coseguro y Rupont quedan como instalaciones propias. El cobro se planea en `docs/PLAN_COBRO_ETAPA3.md`.
 
 **Terminado significa:**
 1. La Demo funciona igual que hoy para "Grupo Demo".
