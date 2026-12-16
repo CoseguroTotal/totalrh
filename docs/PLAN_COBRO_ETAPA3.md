@@ -84,3 +84,16 @@ La lógica pura va en `supabase/functions/_shared/cobro-rules.ts`, con pruebas: 
 - **Precios por tramo.** Propuesta de tramos: hasta 10, 11 a 25, 26 a 50, 51 a 100 y más de 100 empleados. Hasta tener precios, el botón **Contratar** no aparece.
 - Si los precios incluyen IVA o se suma aparte.
 - Si se ofrece un descuento por pago anual (sería un link de pago aparte; no entra en este plan).
+
+## 8. Avance
+
+**Tanda 1 (16/12/2026): base del cobro.** Lista para aplicar. Migración `20261217120000_cobro_base.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e3_t1.sql`.
+
+- Tablas `cobro_tramos` (5 tramos sin precio), `suscripciones`, `cobro_pagos` y `cobro_eventos`. Las empresas no las leen directo: ven lo suyo con `mi_cobro()`, que sólo puede usar el admin y que funciona aunque la empresa esté bloqueada.
+- `cobro_pagos` usa `organizacion_ref` y guarda nombre y CUIT: al borrar una organización, los pagos quedan para la contabilidad.
+- Una organización con débito activo no se puede borrar (primero hay que cancelarlo en Mercado Pago), ni activar a mano.
+- Al autorizar el débito en prueba, la empresa pasa a activa, paga hasta el fin de la prueba y conserva los días gratis; el primer cobro de Mercado Pago es ese día. Si falla, tiene la gracia.
+- Un pago aprobado extiende un mes desde `pago_hasta` si está dentro de la gracia (el período sigue alineado con el día de cobro), o desde hoy si ya estaba bloqueada. Un aviso repetido no extiende dos veces; una devolución no descuenta sola.
+- Con la baja del débito, la empresa sigue hasta el fin del mes pagado más los 15 días de gracia.
+- **Ensayo local:** circuito completo (prueba → débito → pagos → gracia → bloqueo → pago tarde), 11 intentos de una empresa de tocar el cobro (todos rechazados), soporte, borrado, y la vuelta atrás deja las funciones idénticas.
+- **Ensayo en la base real (deshecho):** migración en 223 ms, revisión 0, Grupo Demo y las organizaciones actuales siguen habilitadas igual, el mismo circuito dio lo esperado, y leer todas las tablas con una cuenta por rol tardó 2,2 s (antes 2,5 s).
