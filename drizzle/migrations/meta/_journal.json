@@ -302,6 +302,13 @@
       "when": 1797333100249,
       "tag": "0042_panel_soporte",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797428476485,
+      "tag": "0043_optimizacion_base",
+      "breakpoints": true
     }
   ]
 }
