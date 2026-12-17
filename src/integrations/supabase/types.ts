@@ -321,6 +321,119 @@ export type Database = {
           },
         ]
       }
+      cobro_eventos: {
+        Row: {
+          data_id: string
+          id: string
+          procesado: string | null
+          recibido: string
+          resultado: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          data_id: string
+          id: string
+          procesado?: string | null
+          recibido?: string
+          resultado?: string | null
+          tipo: string
+        }
+        Update: {
+          data_id?: string
+          id?: string
+          procesado?: string | null
+          recibido?: string
+          resultado?: string | null
+          tipo?: string
+        }
+        Relationships: []
+      }
+      cobro_pagos: {
+        Row: {
+          actualizado: string
+          creado: string
+          cuit: string | null
+          empresa: string
+          estado: string
+          factura_numero: string | null
+          facturada_el: string | null
+          fecha: string
+          id: string
+          monto: number
+          mp_pago_id: string
+          organizacion_ref: string | null
+          periodo_desde: string | null
+          periodo_hasta: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado?: string
+          creado?: string
+          cuit?: string | null
+          empresa: string
+          estado: string
+          factura_numero?: string | null
+          facturada_el?: string | null
+          fecha: string
+          id?: string
+          monto: number
+          mp_pago_id: string
+          organizacion_ref?: string | null
+          periodo_desde?: string | null
+          periodo_hasta?: string | null
+        }
+        Update: {
+          actualizado?: string
+          creado?: string
+          cuit?: string | null
+          empresa?: string
+          estado?: string
+          factura_numero?: string | null
+          facturada_el?: string | null
+          fecha?: string
+          id?: string
+          monto?: number
+          mp_pago_id?: string
+          organizacion_ref?: string | null
+          periodo_desde?: string | null
+          periodo_hasta?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cobro_pagos_organizacion_ref_fkey"
+            columns: ["organizacion_ref"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cobro_tramos: {
+        Row: {
+          actualizado: string
+          desde: number
+          hasta: number | null
+          id: string
+          precio: number
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado?: string
+          desde: number
+          hasta?: number | null
+          id?: string
+          precio?: number
+        }
+        Update: {
+          actualizado?: string
+          desde?: number
+          hasta?: number | null
+          id?: string
+          precio?: number
+        }
+        Relationships: []
+      }
       conceptos_liquidacion: {
         Row: {
           activo: boolean
@@ -2336,6 +2449,7 @@ export type Database = {
           id: string
           nombre: string
           origen: string
+          pago_hasta: string | null
           plan: string
           prueba_hasta: string | null
           slug: string
@@ -2351,6 +2465,7 @@ export type Database = {
           id?: string
           nombre: string
           origen?: string
+          pago_hasta?: string | null
           plan?: string
           prueba_hasta?: string | null
           slug: string
@@ -2365,6 +2480,7 @@ export type Database = {
           id?: string
           nombre?: string
           origen?: string
+          pago_hasta?: string | null
           plan?: string
           prueba_hasta?: string | null
           slug?: string
@@ -3055,6 +3171,58 @@ export type Database = {
           },
         ]
       }
+      suscripciones: {
+        Row: {
+          actualizada: string
+          creada: string
+          estado: string
+          monto: number | null
+          mp_preapproval_id: string | null
+          organizacion_id: string
+          payer_email: string | null
+          proximo_cobro: string | null
+          tramo_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actualizada?: string
+          creada?: string
+          estado?: string
+          monto?: number | null
+          mp_preapproval_id?: string | null
+          organizacion_id: string
+          payer_email?: string | null
+          proximo_cobro?: string | null
+          tramo_id?: string | null
+        }
+        Update: {
+          actualizada?: string
+          creada?: string
+          estado?: string
+          monto?: number | null
+          mp_preapproval_id?: string | null
+          organizacion_id?: string
+          payer_email?: string | null
+          proximo_cobro?: string | null
+          tramo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suscripciones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: true
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "suscripciones_tramo_id_fkey"
+            columns: ["tramo_id"]
+            isOneToOne: false
+            referencedRelation: "cobro_tramos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tareas: {
         Row: {
           asignada_a: string
@@ -3443,6 +3611,22 @@ export type Database = {
           ultimo_texto: string
         }[]
       }
+      cobro_activar_por_suscripcion: { Args: { _org: string }; Returns: string }
+      cobro_dias_gracia: { Args: Record<PropertyKey, never>; Returns: number }
+      cobro_estado: {
+        Args: { _estado: string; _pago_hasta: string }
+        Returns: string
+      }
+      cobro_registrar_pago: {
+        Args: {
+          _estado: string
+          _fecha: string
+          _monto: number
+          _mp_pago_id: string
+          _org: string
+        }
+        Returns: Json
+      }
       configurar_registro: {
         Args: { _abierto: boolean; _regenerar: boolean }
         Returns: string
@@ -3540,15 +3724,19 @@ export type Database = {
         Returns: boolean
       }
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mi_cobro: { Args: Record<PropertyKey, never>; Returns: Json }
       mi_organizacion_estado: {
         Args: Record<PropertyKey, never>
         Returns: {
+          cobro: string
           demo: boolean
+          dias_gracia: number
           dias_restantes: number
           estado: string
           habilitada: boolean
           id: string
           nombre: string
+          pago_hasta: string
           prueba_hasta: string
           soporte: boolean
         }[]
@@ -3672,10 +3860,15 @@ export type Database = {
         Returns: string
       }
       soporte_email: { Args: Record<PropertyKey, never>; Returns: string }
+      soporte_marcar_factura: {
+        Args: { _numero: string; _pago: string }
+        Returns: undefined
+      }
       soporte_org_de: { Args: { _usuario_id: string }; Returns: string }
       soporte_organizaciones: {
         Args: Record<PropertyKey, never>
         Returns: {
+          cobro: string
           contacto_email: string
           contacto_nombre: string
           creada: string
@@ -3684,12 +3877,32 @@ export type Database = {
           estado: string
           habilitada: boolean
           id: string
+          monto: number
           nombre: string
           origen: string
+          pago_hasta: string
           prueba_hasta: string
+          suscripcion: string
           suspendida_motivo: string
           ultimo_ingreso: string
           usuarios: number
+        }[]
+      }
+      soporte_pagos: {
+        Args: { _desde: string; _hasta: string }
+        Returns: {
+          cuit: string
+          empresa: string
+          estado: string
+          factura_numero: string
+          facturada_el: string
+          fecha: string
+          id: string
+          monto: number
+          mp_pago_id: string
+          organizacion_id: string
+          periodo_desde: string
+          periodo_hasta: string
         }[]
       }
       soporte_user_id: { Args: Record<PropertyKey, never>; Returns: string }
@@ -3703,6 +3916,16 @@ export type Database = {
           legajo: string
           nombre: string
           tipo: string
+        }[]
+      }
+      tramo_de_organizacion: {
+        Args: { _org: string }
+        Returns: {
+          desde: number
+          empleados: number
+          hasta: number
+          precio: number
+          tramo_id: string
         }[]
       }
     }

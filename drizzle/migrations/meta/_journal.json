@@ -309,6 +309,13 @@
       "when": 1797428476485,
       "tag": "0043_optimizacion_base",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797508059888,
+      "tag": "0044_cobro_base",
+      "breakpoints": true
     }
   ]
 }
