@@ -1,5 +1,7 @@
 // Borrado de una organización entera. Lo usan demo-cleanup (demos vencidas) y demo-admin (panel de soporte).
 import type { adminClient } from "./demo-security.ts";
+import { cobroDb } from "./cobro-db.ts";
+import { clienteMp, darDeBaja } from "./cobro-mp.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 
@@ -18,8 +20,18 @@ export async function borrarArchivosOrganizacion(admin: Admin, org: string) {
   throw new Error("Quedaron archivos sin borrar");
 }
 
-/** Primero los archivos (necesitan las filas para encontrarlos), después las filas, las cuentas y la organización. */
+/** Cancela el débito de Mercado Pago, si tiene: borrada la organización, seguiría cobrando. */
+export async function cancelarDebitoOrganizacion(admin: Admin, org: string) {
+  const token = Deno.env.get("MP_ACCESS_TOKEN");
+  return darDeBaja(cobroDb(admin), token ? clienteMp(token) : null, org);
+}
+
+/**
+ * Primero el débito (si falla no se borra nada), después los archivos (necesitan las filas para
+ * encontrarlos), las filas, las cuentas y la organización.
+ */
 export async function borrarOrganizacionCompleta(admin: Admin, org: string): Promise<number> {
+  await cancelarDebitoOrganizacion(admin, org);
   await borrarArchivosOrganizacion(admin, org);
   const { data, error } = await admin.rpc("borrar_organizacion", { _org: org });
   if (error) throw new Error(error.message);

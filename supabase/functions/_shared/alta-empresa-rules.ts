@@ -79,7 +79,7 @@ export const escaparHtml = (s: string) =>
 
 export interface Email { subject: string; html?: string; text: string }
 
-function plantilla(titulo: string, cuerpo: string) {
+export function plantilla(titulo: string, cuerpo: string) {
   return `
   <div style="font-family:Arial,Helvetica,sans-serif;background:#f5f7f8;padding:32px">
     <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e3e8ea">

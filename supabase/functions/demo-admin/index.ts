@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient, corsHeaders, json, sha256, soloEnDemo } from "../_shared/demo-security.ts";
-import { borrarOrganizacionCompleta } from "../_shared/organizacion-borrar.ts";
+import { borrarOrganizacionCompleta, cancelarDebitoOrganizacion } from "../_shared/organizacion-borrar.ts";
 import { ORG_DEMO, puedeBorrarOrganizacion, TEXTO_NO_BORRAR } from "../_shared/organizacion-rules.ts";
 
 const SUPERADMIN = "mcponce.torres@gmail.com";
@@ -67,6 +67,14 @@ serve(async (req) => {
         const cuentas = await borrarOrganizacionCompleta(admin, id);
         console.log("demo-admin: soporte borró una organización", id, "cuentas", cuentas);
         return json({ success: true, cuentas });
+      }
+      case "cancelar_debito": {
+        // Panel de soporte: cancela el débito de Mercado Pago (antes de suspender o dar de baja a mano)
+        const id = String(body.org ?? "");
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "Organización inválida" }, 400);
+        const estado = await cancelarDebitoOrganizacion(admin, id);
+        console.log("demo-admin: soporte canceló el débito", id, estado);
+        return json({ success: true, estado });
       }
       default:
         return json({ error: "Acción desconocida" }, 400);
