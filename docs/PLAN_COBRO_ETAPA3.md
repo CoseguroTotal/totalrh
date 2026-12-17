@@ -87,7 +87,7 @@ La lógica pura va en `supabase/functions/_shared/cobro-rules.ts`, con pruebas: 
 
 ## 8. Avance
 
-**Tanda 1 (16/12/2026): base del cobro.** Lista para aplicar. Migración `20261217120000_cobro_base.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e3_t1.sql`.
+**Tanda 1 (16/12/2026): base del cobro.** Aplicada en la Demo el 17/12/2026 (Lovable `0044_cobro_base`, idéntica al archivo; tipos regenerados). Verificado: revisión 0, RLS en las 4 tablas, 5 tramos en 0, Grupo Demo `sin_cobro` y la prueba `prueba`, ambas habilitadas; anon no ejecuta ninguna función de cobro y authenticated no ejecuta las de servicio. Sin cambios en pantallas, no hizo falta publicar. Migración `20261217120000_cobro_base.sql`, vuelta atrás `docs/multiempresa/vuelta_atras_e3_t1.sql`.
 
 - Tablas `cobro_tramos` (5 tramos sin precio), `suscripciones`, `cobro_pagos` y `cobro_eventos`. Las empresas no las leen directo: ven lo suyo con `mi_cobro()`, que sólo puede usar el admin y que funciona aunque la empresa esté bloqueada.
 - `cobro_pagos` usa `organizacion_ref` y guarda nombre y CUIT: al borrar una organización, los pagos quedan para la contabilidad.
