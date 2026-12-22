@@ -98,7 +98,7 @@ La lógica pura va en `supabase/functions/_shared/cobro-rules.ts`, con pruebas: 
 - **Ensayo local:** circuito completo (prueba → débito → pagos → gracia → bloqueo → pago tarde), 11 intentos de una empresa de tocar el cobro (todos rechazados), soporte, borrado, y la vuelta atrás deja las funciones idénticas.
 - **Ensayo en la base real (deshecho):** migración en 223 ms, revisión 0, Grupo Demo y las organizaciones actuales siguen habilitadas igual, el mismo circuito dio lo esperado, y leer todas las tablas con una cuenta por rol tardó 2,2 s (antes 2,5 s).
 
-**Tanda 2 (17/12/2026): servidor.** Lista para desplegar (no cambia la base).
+**Tanda 2 (17/12/2026): servidor.** Desplegada en la Demo el 22/12/2026 (las cinco funciones y el cron `cobro-diario-daily`, 12:00 UTC). Verificado: sin sesión responden 401, el webhook sin secreto responde 500 y no toca nada. Sin precio en el tramo, `cobro-diario` no manda avisos de prueba.
 
 - `_shared/cobro-rules.ts`: reglas puras (estados de Mercado Pago, firma `x-signature`, lectura de avisos, quién puede contratar, inicio del cobro, días de gracia y de prueba, emails). `_shared/cobro-mp.ts`: cliente de la API y la lógica (contratar, sincronizar, cobros, baja, ajuste de monto) sobre una interfaz `CobroDb`; `_shared/cobro-db.ts` la implementa con Supabase.
 - `cobro-suscribir` (sesión del admin; acciones `contratar`, `sincronizar`, `baja`). El monto sale del tramo; del navegador sólo el email de la cuenta de Mercado Pago (por defecto, el del admin). Reutiliza un pendiente igual; si cambió el email o el precio, lo cancela y crea otro. Freno de 20 s entre intentos. Sólo devuelve links `https://` de Mercado Pago.
