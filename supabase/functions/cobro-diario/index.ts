@@ -13,6 +13,7 @@ import { cobroDb } from "../_shared/cobro-db.ts";
 import { ajustarMonto, clienteMp, type MpCliente, sincronizarSuscripcion, type Suscripcion } from "../_shared/cobro-mp.ts";
 import {
   AVISOS_GRACIA, AVISOS_PRUEBA, DIAS_GRACIA, diaDeGracia, diasDePrueba, emailCambioMonto, emailGracia, emailPrueba,
+  precioDe,
 } from "../_shared/cobro-rules.ts";
 
 /** Lo que no llegue a hacerse en este tiempo queda para la corrida siguiente. */
@@ -132,6 +133,8 @@ Deno.serve(async (request) => {
     const dias = diasDePrueba(o.prueba_hasta, ahora);
     if (!dias || !AVISOS_PRUEBA.includes(dias)) continue;
     try {
+      // Sin precio para su tramo todavía no puede contratar: no se lo invita a hacerlo
+      if (precioDe(await db.tramo(o.id)) <= 0) continue;
       await avisarUnaVez(`aviso:prueba:${o.id}:${o.prueba_hasta}:${dias}`, o.id, o.contacto_email,
         emailPrueba(o.nombre, dias, o.prueba_hasta, APP_URL));
     } catch (e) {
