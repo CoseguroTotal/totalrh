@@ -1,5 +1,5 @@
 import { puestoVisible } from "@/lib/puesto";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -285,7 +285,9 @@ export function PostCard({
   const conteo = REACCIONES.map((r) => ({ ...r, n: pub.reacciones.filter((x) => x.tipo === r.tipo).length })).filter((r) => r.n > 0);
   const etiqueta = ETIQUETA_TIPO[pub.tipo];
 
-  const reaccion = (tipo: TipoReaccion) => reaccionar.mutate({ publicacion_id: pub.id, tipo, actual: miReaccion });
+  const reaccion = (tipo: TipoReaccion) => reaccionar.mutate({ publicacion_id: pub.id, tipo, actual: miReaccion }, {
+    onError: () => toast.error("No se pudo guardar tu reacción. Probá de nuevo."),
+  });
 
   return (
     <article ref={articuloRef} className={cn("rounded-2xl border bg-card shadow-sm", pub.fijada && "border-primary/40", pub.oculta && "opacity-60")}>
@@ -622,16 +624,28 @@ function BotonReaccion({
   const [abierto, setAbierto] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const porToque = useRef(false);
+  const contenedor = useRef<HTMLDivElement>(null);
   const actual = REACCIONES.find((r) => r.tipo === miReaccion);
 
   const abrirEn = (ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(() => setAbierto(true), ms); };
   const cerrarEn = (ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(() => setAbierto(false), ms); };
 
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // En el celular no hay mouse que salga del botón: un toque afuera cierra el selector
+  useEffect(() => {
+    if (!abierto) return;
+    const afuera = (e: PointerEvent) => { if (!contenedor.current?.contains(e.target as Node)) setAbierto(false); };
+    document.addEventListener("pointerdown", afuera);
+    return () => document.removeEventListener("pointerdown", afuera);
+  }, [abierto]);
+
+  // Sólo el mouse abre al pasar por encima: un toque también dispara estos eventos y abría el selector solo
   return (
     <div
+      ref={contenedor}
       className="relative"
-      onMouseEnter={() => abrirEn(450)}
-      onMouseLeave={() => cerrarEn(300)}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") abrirEn(450); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") cerrarEn(300); }}
     >
       {abierto && (
         <div
@@ -662,6 +676,7 @@ function BotonReaccion({
         onContextMenu={(e) => e.preventDefault()}
         onClick={() => {
           if (porToque.current) { porToque.current = false; return; } // fue un toque largo: sólo abre el selector
+          clearTimeout(timer.current);
           setAbierto(false);
           onReaccionar(miReaccion ?? "me_gusta");
         }}

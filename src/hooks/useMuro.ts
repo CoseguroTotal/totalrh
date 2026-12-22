@@ -261,6 +261,8 @@ export function useEliminarComentario() {
   });
 }
 
+type PaginasFeed = { pages: Publicacion[][]; pageParams: unknown[] };
+
 /** Reaccionar: misma reacción la quita, otra la reemplaza. Actualiza la UI al instante. */
 export function useReaccionar(userId: string | null | undefined) {
   const qc = useQueryClient();
@@ -279,18 +281,15 @@ export function useReaccionar(userId: string | null | undefined) {
     onMutate: async ({ publicacion_id, tipo, actual }) => {
       await qc.cancelQueries({ queryKey: FEED_KEY });
       const prev = qc.getQueriesData({ queryKey: FEED_KEY });
-      qc.setQueriesData({ queryKey: FEED_KEY }, (old: { pages: Publicacion[][]; pageParams: unknown[] } | undefined) => {
+      const aplicar = (pubs: Publicacion[]) => pubs.map((p) => {
+        if (p.id !== publicacion_id) return p;
+        const resto = p.reacciones.filter((r) => r.user_id !== userId);
+        return { ...p, reacciones: actual === tipo ? resto : [...resto, { user_id: userId!, tipo }] };
+      });
+      // Bajo la misma clave están el feed (en páginas) y las fijadas (una lista simple)
+      qc.setQueriesData({ queryKey: FEED_KEY }, (old: PaginasFeed | Publicacion[] | undefined) => {
         if (!old || !userId) return old;
-        return {
-          ...old,
-          pages: old.pages.map((page) =>
-            page.map((p) => {
-              if (p.id !== publicacion_id) return p;
-              const resto = p.reacciones.filter((r) => r.user_id !== userId);
-              return { ...p, reacciones: actual === tipo ? resto : [...resto, { user_id: userId, tipo }] };
-            })
-          ),
-        };
+        return Array.isArray(old) ? aplicar(old) : { ...old, pages: old.pages.map(aplicar) };
       });
       return { prev };
     },
